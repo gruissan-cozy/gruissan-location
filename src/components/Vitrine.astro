@@ -71,9 +71,9 @@ const whatsappNumero = extraitNumeroAppel(coordonnees.whatsapp) || extraitNumero
 const whatsappLibelle = whatsappNumero ? `+${whatsappNumero}` : '';
 const montrerAppel = peutAppeler(coordonnees);
 const montrerWhatsApp = peutUtiliserWhatsApp(coordonnees);
-// L'email compte comme contact direct : une adresse réelle suffit à afficher
-// le bloc, même sans numéro de téléphone renseigné.
-const montrerContactDirect = montrerAppel || montrerWhatsApp || Boolean(emailContact);
+// Bloc de contact direct (téléphone / WhatsApp) : l'email reste affiché une
+// seule fois, en bas de section, comme dans la maquette.
+const montrerContactDirect = (montrerAppel && Boolean(appelLien)) || (montrerWhatsApp && Boolean(whatsappLien));
 // Le formulaire de contact a deux moteurs : l'insert Supabase (script client)
 // et le POST FormSubmit natif. Il ne doit disparaître que si AUCUN des deux ne
 // peut aboutir.
@@ -252,7 +252,7 @@ const cfgCalendrier = {
       </div>
       <div class="relative">
         <div class="aspect-[4/5] rounded-[2rem] overflow-hidden shadow-[0_24px_60px_rgba(26,31,54,0.12)]">
-          <img src="/gruissan-location/images/hero.svg" class="w-full h-full object-cover" alt={tr['hero.title']} />
+          <img src="/gruissan-location/images/hero.svg" class="w-full h-full object-cover" alt={tr['hero.imageAlt']} />
         </div>
         {montrerAvis && (
           <div class="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-[0_8px_24px_rgba(26,31,54,0.12)] p-4 flex items-center gap-3">
@@ -289,11 +289,11 @@ const cfgCalendrier = {
         <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.vueMer']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.vueMerDetail']}</p></div>
         <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">❄️</div><p class="font-semibold text-ink-900">{tr['appart.equip.clim']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.climDetail']}</p></div>
         <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">📶</div><p class="font-semibold text-ink-900">{tr['appart.equip.wifi']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.wifiDetail']}</p></div>
-        <div class="rounded-2xl p-6 text-center" style="background:#fef3c7"><div class="text-3xl mb-2">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
+        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
         <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🧺</div><p class="font-semibold text-ink-900">{tr['appart.equip.linge']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.lingeDetail']}</p></div>
         <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🛏️</div><p class="font-semibold text-ink-900">{tr['appart.chambres']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.couchages']}</p></div>
         <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🍳</div><p class="font-semibold text-ink-900">{tr['appart.equip.cuisine']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.cuisineDetail']}</p></div>
-        <div class="rounded-2xl p-6 text-center" style="background:#fef3c7"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
+        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
       </div>
     </div>
   </section>
@@ -452,49 +452,64 @@ const cfgCalendrier = {
       <div class="text-center max-w-2xl mx-auto mb-12">
         <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['tarifs.subtitle']}</p>
         <h2 class="text-4xl font-bold text-ink-900 mb-4">{tr['tarifs.title']}</h2>
-        <p class="text-ink-500">{tr['tarifs.caution']}</p>
+        <p class="text-ink-500">{tr['tarifs.description']}</p>
       </div>
       <div class="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-        {tarifsData.saisons.map((saison, i) => (
+        {tarifsData.saisons.map((saison) => {
+          // La mise en avant suit la saison réelle (haute), pas l'ordre du fichier.
+          const miseEnAvant = saison.id === 'haute';
+          const icone = saison.id === 'haute' ? '☀️' : saison.id === 'basse' ? '🍂' : '🌸';
+          const classeIcone = miseEnAvant
+            ? 'bg-white/20'
+            : saison.id === 'basse'
+              ? 'bg-sky-100 text-sky-600'
+              : 'bg-amber-100 text-amber-600';
+          const classeLibelle = miseEnAvant
+            ? 'text-white'
+            : saison.id === 'basse'
+              ? 'text-sky-600'
+              : 'text-amber-600';
+          return (
           <div
             class:list={[
               'rounded-3xl p-8 flex flex-col transition-shadow',
-              i === 1
+              miseEnAvant
                 ? 'bg-gradient-to-br from-mint-500 to-sky-500 text-white shadow-[0_16px_40px_rgba(16,185,129,0.25)] md:scale-105'
                 : 'bg-white border border-sky-100 shadow-card hover:shadow-card-hover',
             ]}
           >
-            <div class:list={['w-10 h-10 rounded-2xl flex items-center justify-center mb-4', i === 1 ? 'bg-white/20' : i === 0 ? 'bg-sky-100 text-sky-600' : 'bg-amber-100 text-amber-600']} style={i === 2 ? 'background:#fef3c7' : undefined}>
-              {i === 0 ? '🍂' : i === 1 ? '☀️' : '🌸'}
+            <div class:list={['w-10 h-10 rounded-2xl flex items-center justify-center mb-4', classeIcone]}>
+              {icone}
             </div>
-            <p class:list={['text-sm font-semibold mb-1', i === 1 ? 'text-white' : i === 0 ? 'text-sky-600' : 'text-amber-600']}>
+            <p class:list={['text-sm font-semibold mb-1', classeLibelle]}>
               {libelleTarif(saison.periode_i18n, lang) || saison.periode}
             </p>
             <p class="text-4xl font-bold mb-1">
               {saison.prix_semaine} €
             </p>
-            <p class:list={['text-xs mb-6', i === 1 ? 'text-white/70' : 'text-ink-300']}>
+            <p class:list={['text-xs mb-6', miseEnAvant ? 'text-white/70' : 'text-ink-300']}>
               {tr['tarifs.parSemaine']}
             </p>
-            <ul class:list={['space-y-2 text-sm mb-6', i === 1 ? 'text-white/90' : 'text-ink-500']}>
+            <ul class:list={['space-y-2 text-sm mb-6', miseEnAvant ? 'text-white/90' : 'text-ink-500']}>
               <li>✓ {tr['tarifs.inclus.voyageurs']}</li>
               <li>✓ {tr['tarifs.inclus.wifiClim']}</li>
               <li>✓ {tr['tarifs.inclus.linge']}</li>
-              {i === 1 && <li>✓ {tr['tarifs.inclus.pack']}</li>}
+              {miseEnAvant && <li>✓ {tr['tarifs.inclus.pack']}</li>}
             </ul>
-            <p class:list={['mt-3 text-sm', i === 1 ? 'text-white/70' : 'text-ink-500']}>
+            <p class:list={['mt-3 text-sm', miseEnAvant ? 'text-white/70' : 'text-ink-500']}>
               {saison.prix_nuit_min} € {tr['tarifs.parNuit']} · {saison.nuits_min} {tr['tarifs.nuitsMin']}
             </p>
-            <p class:list={['mt-5 pt-5 text-sm border-t', i === 1 ? 'border-white/20 text-white/80' : 'border-ink-100 text-ink-500 italic']}>
+            <p class:list={['mt-5 pt-5 text-sm border-t', miseEnAvant ? 'border-white/20 text-white/80' : 'border-ink-100 text-ink-500 italic']}>
               {libelleTarif(saison.note_i18n, lang) || saison.note}
             </p>
-            {i === 1 && (
+            {miseEnAvant && (
               <a href="#contact" class="mt-6 block text-center bg-white text-mint-600 font-semibold py-3 rounded-full hover:bg-mint-50 transition-colors">
                 {tr['tarifs.reserver']}
               </a>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <div class="mt-12 grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
@@ -668,8 +683,8 @@ const cfgCalendrier = {
       <div class="grid grid-cols-2 gap-4">
         <div class="bg-sky-50 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.checkin']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.checkinDetail']}</p></div>
         <div class="bg-mint-50 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.urgences']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.urgencesDetail']}</p></div>
-        <div class="rounded-3xl p-6" style="background:#fce7f3"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.adresses']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.adressesDetail']}</p></div>
-        <div class="rounded-3xl p-6" style="background:#fef3c7"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.regles']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.reglesDetail']}</p></div>
+        <div class="bg-blush-100 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.adresses']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.adressesDetail']}</p></div>
+        <div class="bg-amber-100 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.regles']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.reglesDetail']}</p></div>
       </div>
     </div>
   </section>
@@ -682,6 +697,7 @@ const cfgCalendrier = {
         <h2 class="text-4xl font-bold text-ink-900 mb-4">{tr['avis.title']}</h2>
         <p class="text-ink-500 text-lg leading-relaxed max-w-2xl">{tr['avis.subtitle']}</p>
         <div class="mt-8 flex items-baseline gap-3">
+          <span class="sr-only">{tr['avis.moyenne']}</span>
           <span class="text-5xl font-bold text-ink-900 tabular-nums">{moyenneAvis}</span>
           <span class="text-ink-500">/ 5 · {avisAffiches.length} {tr['avis.nb']}</span>
         </div>
@@ -854,12 +870,6 @@ const cfgCalendrier = {
             <p class="flex items-baseline justify-between gap-4">
               <span class="text-sm text-ink-300 uppercase tracking-wider">{tr['contact.whatsapp']}</span>
               <a href={whatsappLien} target="_blank" rel="noopener noreferrer" class="font-semibold text-white hover:text-mint-400 transition-colors">{whatsappLibelle}</a>
-            </p>
-          )}
-          {emailContact && (
-            <p class="flex items-baseline justify-between gap-4">
-              <span class="text-sm text-ink-300 uppercase tracking-wider">{tr['contact.emailLabel']}</span>
-              <a href={`mailto:${emailContact}`} class="font-semibold text-white hover:text-mint-400 transition-colors break-all">{emailContact}</a>
             </p>
           )}
         </div>
