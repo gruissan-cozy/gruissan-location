@@ -1,16 +1,49 @@
 @import "tailwindcss";
 
 /*
- * Design system « Gruissan Cozy » — côtier méditerranéen.
- * Palette : bleu océan profond + sable chaud + accent terracotta.
- * Slop-audit : pas de dégradé tech, pas de glassmorphism, pas de cercles
- * décoratifs gratuits — la profondeur vient des photos et des ombres douces.
+ * Design system « Gruissan Cozy » — variante C (minimaliste frais).
+ * Palette : encre (navy) + menthe + ciel + blush, typographie Plus Jakarta Sans.
+ * Les anciens tokens (océan, sable, coucher de soleil) restent définis pour
+ * la compatibilité avec les composants non encore migrés.
  */
 @theme {
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-display: "Fraunces", "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 
-  /* Océan — couleur primaire */
+  /* Encre — couleur primaire (texte et chrome) */
+  --color-ink-50: #f5f6fa;
+  --color-ink-100: #e8eaf2;
+  --color-ink-200: #cfd3e4;
+  --color-ink-300: #a8adc4;
+  --color-ink-400: #7a81a0;
+  --color-ink-500: #6b7394;
+  --color-ink-600: #4a5170;
+  --color-ink-700: #3d4663;
+  --color-ink-800: #2a3048;
+  --color-ink-900: #1a1f36;
+
+  /* Menthe — accent principal (disponibilités, CTA) */
+  --color-mint-50: #f0fdf9;
+  --color-mint-100: #dcfce7;
+  --color-mint-200: #bbf7d0;
+  --color-mint-400: #34d399;
+  --color-mint-500: #10b981;
+  --color-mint-600: #059669;
+  --color-mint-700: #047857;
+
+  /* Ciel — accent secondaire (liens, info) */
+  --color-sky-50: #f0f9ff;
+  --color-sky-100: #e0f2fe;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-sky-600: #0284c7;
+
+  /* Blush — accent chaud (alertes, favoris) */
+  --color-blush-100: #fce7f3;
+  --color-blush-400: #f472b6;
+  --color-blush-500: #ec4899;
+
+  /* Océan — compatibilité (anciens composants) */
   --color-ocean-50: #eef7fb;
   --color-ocean-100: #d3ecf5;
   --color-ocean-200: #a9d9ec;
@@ -22,28 +55,29 @@
   --color-ocean-800: #0c3a52;
   --color-ocean-900: #072836;
 
-  /* Sable — couleur secondaire */
+  /* Sable — compatibilité (anciens composants) */
   --color-sand-50: #faf7f1;
   --color-sand-100: #f4eee0;
   --color-sand-200: #e9dcc3;
   --color-sand-300: #d9c49d;
 
-  /* Terracotta — accent (soleil couchant) */
+  /* Coucher de soleil — compatibilité (anciens composants) */
   --color-sunset-400: #e8926b;
   --color-sunset-500: #d97244;
   --color-sunset-600: #b85a30;
 
-  /* Ombres douces et cohérentes */
-  --shadow-card: 0 1px 2px rgb(7 40 54 / 0.04), 0 8px 24px rgb(7 40 54 / 0.07);
-  --shadow-card-hover: 0 4px 8px rgb(7 40 54 / 0.06), 0 16px 40px rgb(7 40 54 / 0.13);
-  --shadow-nav: 0 1px 0 rgb(7 40 54 / 0.06), 0 4px 16px rgb(7 40 54 / 0.04);
-  --shadow-hero: 0 24px 60px rgb(7 40 54 / 0.25);
+  /* Ombres douces */
+  --shadow-card: 0 1px 2px rgb(26 31 54 / 0.04), 0 8px 24px rgb(26 31 54 / 0.07);
+  --shadow-card-hover: 0 4px 8px rgb(26 31 54 / 0.06), 0 16px 40px rgb(26 31 54 / 0.13);
+  --shadow-nav: 0 1px 0 rgb(26 31 54 / 0.06), 0 4px 16px rgb(26 31 54 / 0.04);
+  --shadow-hero: 0 24px 60px rgb(26 31 54 / 0.12);
+  --shadow-soft: 0 8px 24px rgb(26 31 54 / 0.06);
 
   /* Rythme vertical */
   --space-section: 7rem;
 }
 
-/* Typographie display soignée */
+/* Typographie */
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -56,20 +90,18 @@
   }
   h1, h2, h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
-    font-feature-settings: "ss01", "liga";
+    font-weight: 700;
+    letter-spacing: -0.03em;
   }
   h1 { letter-spacing: -0.03em; }
   ::selection {
-    background: rgb(217 114 68 / 0.25);
-    color: #072836;
+    background: rgb(16 185 129 / 0.25);
+    color: #1a1f36;
   }
 }
 
 /*
  * Styles d'impression — guide d'accueil numérique.
- * Objectif : une feuille A4 lisible (check-in, numéros d'urgence,
- * règles du logement), sans navigation ni décoration.
  */
 @media print {
   @page {
@@ -82,17 +114,15 @@
 
   body {
     background: #ffffff !important;
-    color: #072836;
+    color: #1a1f36;
   }
 
-  /* On masque tout ce qui n'a pas de sens sur papier */
   header,
   footer,
   .no-print {
     display: none !important;
   }
 
-  /* Pas de marge réservée au header fixe, pas d'escaliers de couleurs */
   main {
     padding-top: 0 !important;
   }
@@ -101,7 +131,7 @@
     padding: 8mm 0 !important;
     background: #ffffff !important;
     break-inside: avoid;
-    border-bottom: 1px solid #e9dcc3;
+    border-bottom: 1px solid #cfd3e4;
   }
 
   .guide-section h2 {
@@ -124,30 +154,27 @@
     margin: 0 0 4mm 4mm !important;
   }
 
-  /* Les ancrages du sommaire sont inutiles à l'impression */
   .guide-toc a {
     text-decoration: none !important;
   }
 
-  /* Le bandeau urgences doit rester, mais sobre */
   .guide-urgence-banner {
     break-inside: avoid;
   }
 
-  /* En-tête sombre → équivalent clair sur papier */
   .guide-header {
     background: #ffffff !important;
-    color: #072836;
+    color: #1a1f36;
     padding: 0 0 8mm !important;
   }
 
   .guide-header h1 {
-    color: #072836 !important;
+    color: #1a1f36 !important;
     font-size: 22pt !important;
   }
 
   .guide-header p {
-    color: #104e6e !important;
+    color: #3d4663 !important;
   }
 
   .guide-mentions {
