@@ -23,6 +23,10 @@ const year = new Date().getFullYear();
 const href = (l: Lang) => `/gruissan-location/${l === 'fr' ? '' : l + '/'}`;
 // Lien vers le guide d'accueil dans la langue courante
 const guideHref = `/gruissan-location/${lang === 'fr' ? '' : lang + '/'}guide/`;
+// Ancres des sections de la vitrine : sur une sous-page, un simple « #appart »
+// ne mène nulle part ; on renvoie alors vers l'accueil de la langue courante.
+const ancreVitrine = (id: string, chemin: string) =>
+  chemin === href(lang) || chemin === href(lang).replace(/\/$/, '') ? `#${id}` : `${href(lang)}#${id}`;
 
 // --- Contact direct : boutons masqués tant que content/site.json n'a pas de vraie coordonnée ---
 const coordonnees = site;
@@ -140,11 +144,11 @@ const metaDesc = descriptionPage(description, seo[lang].description);
           <span class="font-bold text-lg text-ink-900">Gruissan Cozy</span>
         </a>
         <div class="hidden md:flex items-center gap-6 text-sm text-ink-500">
-          <a href="#appart" class="hover:text-ink-900 transition-colors">{tr['nav.appart']}</a>
-          <a href="#proxi" class="hover:text-ink-900 transition-colors">{tr['proxi.title']}</a>
-          <a href="#galerie" class="hover:text-ink-900 transition-colors">{tr['nav.galerie']}</a>
-          <a href="#tarifs" class="hover:text-ink-900 transition-colors">{tr['nav.tarifs']}</a>
-          <a href="#dispo" class="hover:text-ink-900 transition-colors">{tr['nav.dispo']}</a>
+          <a href={ancreVitrine('appart', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['nav.appart']}</a>
+          <a href={ancreVitrine('proxi', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['proxi.title']}</a>
+          <a href={ancreVitrine('galerie', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['nav.galerie']}</a>
+          <a href={ancreVitrine('tarifs', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['nav.tarifs']}</a>
+          <a href={ancreVitrine('dispo', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['nav.dispo']}</a>
           <a href={guideHref} class="hover:text-ink-900 transition-colors font-medium">{tr['nav.guide']}</a>
         </div>
         <div class="flex items-center gap-3">
