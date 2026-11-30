@@ -60,28 +60,28 @@ const textePublication = email
 
 <LegalPage lang={lang} titre={tr['mentions.title']} sousTitre={tr['mentions.subtitle']}>
   <section>
-    <h2 class="font-display text-2xl font-semibold text-ocean-900 mb-3">{tr['mentions.editeur.titre']}</h2>
+    <h2 class="font-display text-2xl font-semibold text-ink-900 mb-3">{tr['mentions.editeur.titre']}</h2>
     <p>{tr['mentions.editeur.intro']}</p>
     <dl class="mt-4 space-y-2 text-sm">
       {editeur.map(({ cle, valeur }) => (
         <div class="flex flex-col sm:flex-row sm:gap-2">
-          <dt class="font-semibold text-ocean-900 sm:min-w-56">{libelleEditeur[cle] ?? cle}</dt>
+          <dt class="font-semibold text-ink-900 sm:min-w-56">{libelleEditeur[cle] ?? cle}</dt>
           <dd>{valeur}</dd>
         </div>
       ))}
       <div class="flex flex-col sm:flex-row sm:gap-2">
-        <dt class="font-semibold text-ocean-900 sm:min-w-56">{tr['mentions.editeur.email']}</dt>
+        <dt class="font-semibold text-ink-900 sm:min-w-56">{tr['mentions.editeur.email']}</dt>
         <dd>
           {email
-            ? <a href={`mailto:${email}`} class="text-ocean-600 hover:text-ocean-500 underline">{email}</a>
-            : <span class="text-ocean-700/80">{tr['legal.contactNonPublie']}</span>}
+            ? <a href={`mailto:${email}`} class="text-sky-600 hover:text-sky-500 underline">{email}</a>
+            : <span class="text-ink-700/80">{tr['legal.contactNonPublie']}</span>}
         </dd>
       </div>
     </dl>
   </section>
 
   <section>
-    <h2 class="font-display text-2xl font-semibold text-ocean-900 mb-3">{tr['mentions.activite.titre']}</h2>
+    <h2 class="font-display text-2xl font-semibold text-ink-900 mb-3">{tr['mentions.activite.titre']}</h2>
     <p>{texteActivite}</p>
     {enregistrement && (
       <p class="mt-2">{enregistrement}</p>
@@ -89,19 +89,19 @@ const textePublication = email
   </section>
 
   <section>
-    <h2 class="font-display text-2xl font-semibold text-ocean-900 mb-3">{tr['mentions.publication.titre']}</h2>
+    <h2 class="font-display text-2xl font-semibold text-ink-900 mb-3">{tr['mentions.publication.titre']}</h2>
     <p>{textePublication}</p>
   </section>
 
   <section>
-    <h2 class="font-display text-2xl font-semibold text-ocean-900 mb-3">{tr['mentions.hebergeur.titre']}</h2>
+    <h2 class="font-display text-2xl font-semibold text-ink-900 mb-3">{tr['mentions.hebergeur.titre']}</h2>
     {hebergeurNom && (
       <>
         <p>{interpoler(tr['mentions.hebergeur.texte'], [hebergeurNom])}</p>
         {hebergeurAdresse && <p class="mt-2 text-sm">{hebergeurAdresse}</p>}
         {hebergeurSite && (
           <p class="mt-1 text-sm">
-            <a href={hebergeurSite} target="_blank" rel="noopener noreferrer" class="text-ocean-600 hover:text-ocean-500 underline">
+            <a href={hebergeurSite} target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:text-sky-500 underline">
               {tr['mentions.hebergeur.site']}
             </a>
           </p>
@@ -111,15 +111,15 @@ const textePublication = email
   </section>
 
   <section>
-    <h2 class="font-display text-2xl font-semibold text-ocean-900 mb-3">{tr['mentions.propriete.titre']}</h2>
+    <h2 class="font-display text-2xl font-semibold text-ink-900 mb-3">{tr['mentions.propriete.titre']}</h2>
     <p>{tr['mentions.propriete.texte']}</p>
   </section>
 
   <section>
-    <h2 class="font-display text-2xl font-semibold text-ocean-900 mb-3">{tr['mentions.donnees.titre']}</h2>
+    <h2 class="font-display text-2xl font-semibold text-ink-900 mb-3">{tr['mentions.donnees.titre']}</h2>
     <p>{tr['mentions.donnees.texte']}</p>
     <p class="mt-3">
-      <a href={cheminPage('confidentialite', lang)} class="text-ocean-600 hover:text-ocean-500 underline font-medium">
+      <a href={cheminPage('confidentialite', lang)} class="text-sky-600 hover:text-sky-500 underline font-medium">
         {tr['mentions.donnees.lien']}
       </a>
     </p>
@@ -127,12 +127,12 @@ const textePublication = email
 
   {aDesChampsRenseignes(legal.assurance) && (
     <section data-assurance>
-      <h2 class="font-display text-2xl font-semibold text-ocean-900 mb-3">{tr['mentions.assurance.titre']}</h2>
+      <h2 class="font-display text-2xl font-semibold text-ink-900 mb-3">{tr['mentions.assurance.titre']}</h2>
       <p>{tr['mentions.assurance.texte']}</p>
       <dl class="mt-4 space-y-2 text-sm">
         {assurance.map(({ cle, valeur }) => (
           <div class="flex flex-col sm:flex-row sm:gap-2">
-            <dt class="font-semibold text-ocean-900 sm:min-w-56">{libelleAssurance[cle] ?? cle}</dt>
+            <dt class="font-semibold text-ink-900 sm:min-w-56">{libelleAssurance[cle] ?? cle}</dt>
             <dd>{valeur}</dd>
           </div>
         ))}

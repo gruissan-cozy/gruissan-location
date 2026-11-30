@@ -148,13 +148,13 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
 
 <Layout lang={lang} title={b['booking.title']} description={b['booking.subtitle']}>
   <section class="max-w-6xl mx-auto px-4 py-16 md:py-24 scroll-mt-16">
-    <p class="text-sunset-600 text-xs font-semibold tracking-[0.25em] uppercase mb-4">
+    <p class="text-mint-600 text-xs font-semibold tracking-[0.25em] uppercase mb-4">
       {b['booking.badge']}
     </p>
-    <h1 class="font-display text-4xl md:text-5xl font-semibold text-ocean-900 leading-tight">
+    <h1 class="font-display text-4xl md:text-5xl font-semibold text-ink-900 leading-tight">
       {b['booking.title']}
     </h1>
-    <p class="mt-5 max-w-2xl text-ocean-700/80 text-lg leading-relaxed">
+    <p class="mt-5 max-w-2xl text-ink-700/80 text-lg leading-relaxed">
       {b['booking.subtitle']}
     </p>
 
@@ -166,13 +166,13 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
     >
       <div class="space-y-8">
         <!-- Dates & voyageurs -->
-        <div class="bg-white rounded-2xl p-8 shadow-card border border-sand-200">
-          <h2 class="font-display text-2xl font-semibold text-ocean-800 mb-6">
+        <div class="bg-white rounded-2xl p-8 shadow-card border border-ink-200">
+          <h2 class="font-display text-2xl font-semibold text-ink-800 mb-6">
             {b['booking.datesTitle']}
           </h2>
           <div class="grid sm:grid-cols-4 gap-5">
             <div>
-              <label class="block text-sm font-medium text-ocean-700 mb-1.5" for="check_in">
+              <label class="block text-sm font-medium text-ink-700 mb-1.5" for="check_in">
                 {b['booking.checkin']}
               </label>
               <input
@@ -181,11 +181,11 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
                 type="date"
                 required
                 value={arrivee}
-                class="w-full rounded-xl border border-sand-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-ocean-400 focus:border-transparent transition"
+                class="w-full rounded-xl border border-ink-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
               />
             </div>
             <div>
-              <label class="block text-sm font-medium text-ocean-700 mb-1.5" for="check_out">
+              <label class="block text-sm font-medium text-ink-700 mb-1.5" for="check_out">
                 {b['booking.checkout']}
               </label>
               <input
@@ -194,17 +194,17 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
                 type="date"
                 required
                 value={depart}
-                class="w-full rounded-xl border border-sand-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-ocean-400 focus:border-transparent transition"
+                class="w-full rounded-xl border border-ink-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
               />
             </div>
             <div>
-              <label class="block text-sm font-medium text-ocean-700 mb-1.5" for="adults">
+              <label class="block text-sm font-medium text-ink-700 mb-1.5" for="adults">
                 {b['booking.adults']}
               </label>
               <select
                 id="adults"
                 name="adults"
-                class="w-full rounded-xl border border-sand-200 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-ocean-400 focus:border-transparent transition"
+                class="w-full rounded-xl border border-ink-200 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
               >
                 {Array.from({ length: site.capacite }, (_, i) => i + 1).map((n) => (
                   <option value={n} selected={n === 2}>{n}</option>
@@ -212,13 +212,13 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
               </select>
             </div>
             <div>
-              <label class="block text-sm font-medium text-ocean-700 mb-1.5" for="minors">
+              <label class="block text-sm font-medium text-ink-700 mb-1.5" for="minors">
                 {b['booking.minors']}
               </label>
               <select
                 id="minors"
                 name="minors"
-                class="w-full rounded-xl border border-sand-200 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-ocean-400 focus:border-transparent transition"
+                class="w-full rounded-xl border border-ink-200 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
               >
                 {Array.from({ length: site.capacite }, (_, i) => i).map((n) => (
                   <option value={n} selected={n === 0}>{n}</option>
@@ -226,10 +226,10 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
               </select>
             </div>
           </div>
-          <p class="mt-3 text-xs text-ocean-700/60">
+          <p class="mt-3 text-xs text-ink-700/60">
             {b['booking.capacityHint'].replace('{n}', String(site.capacite))}
           </p>
-          <p class="mt-1 text-xs text-ocean-700/60">{b['booking.taxeMinorsExempt']}</p>
+          <p class="mt-1 text-xs text-ink-700/60">{b['booking.taxeMinorsExempt']}</p>
           <p
             id="availability-msg"
             role="status"
@@ -248,21 +248,21 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
         </div>
 
         <!-- Packs / options -->
-        <div class="bg-white rounded-2xl p-8 shadow-card border border-sand-200">
-          <h2 class="font-display text-2xl font-semibold text-ocean-800 mb-1">
+        <div class="bg-white rounded-2xl p-8 shadow-card border border-ink-200">
+          <h2 class="font-display text-2xl font-semibold text-ink-800 mb-1">
             {b['booking.packsTitle']}
           </h2>
-          <p class="text-sm text-ocean-700/70 mb-6">{b['booking.packsSubtitle']}</p>
+          <p class="text-sm text-ink-700/70 mb-6">{b['booking.packsSubtitle']}</p>
           <div class="space-y-4">
             {
               packs.map((pack) => (
                 <label
-                  class="flex items-start gap-4 rounded-xl border border-sand-200 p-5 hover:border-ocean-300 transition-colors cursor-pointer has-[:checked]:border-ocean-500 has-[:checked]:bg-ocean-50/50"
+                  class="flex items-start gap-4 rounded-xl border border-ink-200 p-5 hover:border-ink-300 transition-colors cursor-pointer has-[:checked]:border-sky-500 has-[:checked]:bg-ink-50/50"
                   data-pack-slug={pack.slug}
                 >
                   <input
                     type="checkbox"
-                    class="pack-check mt-1 w-5 h-5 rounded border-sand-300 text-ocean-600 focus:ring-ocean-400 shrink-0"
+                    class="pack-check mt-1 w-5 h-5 rounded border-ink-300 text-sky-600 focus:ring-sky-400 shrink-0"
                     data-slug={pack.slug}
                     data-prix={pack.prix}
                     data-unite={pack.unite}
@@ -270,10 +270,10 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
                   />
                   <span class="flex-1">
                     <span class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                      <span class="font-semibold text-ocean-800">{pack.nom[lang]}</span>
-                      <span class="font-display text-lg font-semibold text-ocean-600 whitespace-nowrap">
+                      <span class="font-semibold text-ink-800">{pack.nom[lang]}</span>
+                      <span class="font-display text-lg font-semibold text-sky-600 whitespace-nowrap">
                         {pack.prix} €{' '}
-                        <span class="text-xs font-normal text-ocean-700/60">
+                        <span class="text-xs font-normal text-ink-700/60">
                           {pack.unite === 'par_personne'
                             ? b['booking.perPerson']
                             : pack.unite === 'par_nuit'
@@ -282,12 +282,12 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
                         </span>
                       </span>
                     </span>
-                    <span class="block mt-1 text-sm text-ocean-700/70">{pack.description[lang]}</span>
+                    <span class="block mt-1 text-sm text-ink-700/70">{pack.description[lang]}</span>
                     {pack.unite === 'par_personne' && (
                       <span class="mt-3 inline-flex items-center gap-2 text-sm">
-                        <span class="text-ocean-700/70">{b['booking.quantity']}</span>
+                        <span class="text-ink-700/70">{b['booking.quantity']}</span>
                         <select
-                          class="pack-qty rounded-lg border border-sand-200 px-2 py-1 bg-white disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-ocean-400"
+                          class="pack-qty rounded-lg border border-ink-200 px-2 py-1 bg-white disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-sky-400"
                           data-slug={pack.slug}
                           disabled
                         >
@@ -303,24 +303,24 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
         </div>
 
         <!-- Coordonnées -->
-        <div class="bg-white rounded-2xl p-8 shadow-card border border-sand-200 space-y-5">
-          <h2 class="font-display text-2xl font-semibold text-ocean-800 mb-1">
+        <div class="bg-white rounded-2xl p-8 shadow-card border border-ink-200 space-y-5">
+          <h2 class="font-display text-2xl font-semibold text-ink-800 mb-1">
             {b['booking.infoTitle']}
           </h2>
           <div>
-            <label class="block text-sm font-medium text-ocean-700 mb-1.5" for="nom">
+            <label class="block text-sm font-medium text-ink-700 mb-1.5" for="nom">
               {b['booking.nom']}
             </label>
             <input
               id="nom"
               name="nom"
               required
-              class="w-full rounded-xl border border-sand-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-ocean-400 focus:border-transparent transition"
+              class="w-full rounded-xl border border-ink-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
             />
           </div>
           <div class="grid sm:grid-cols-2 gap-5">
             <div>
-              <label class="block text-sm font-medium text-ocean-700 mb-1.5" for="email">
+              <label class="block text-sm font-medium text-ink-700 mb-1.5" for="email">
                 {b['booking.email']}
               </label>
               <input
@@ -328,23 +328,23 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
                 name="email"
                 type="email"
                 required
-                class="w-full rounded-xl border border-sand-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-ocean-400 focus:border-transparent transition"
+                class="w-full rounded-xl border border-ink-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
               />
             </div>
             <div>
-              <label class="block text-sm font-medium text-ocean-700 mb-1.5" for="telephone">
+              <label class="block text-sm font-medium text-ink-700 mb-1.5" for="telephone">
                 {b['booking.telephone']}
               </label>
               <input
                 id="telephone"
                 name="telephone"
                 type="tel"
-                class="w-full rounded-xl border border-sand-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-ocean-400 focus:border-transparent transition"
+                class="w-full rounded-xl border border-ink-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
               />
             </div>
           </div>
           <div>
-            <label class="block text-sm font-medium text-ocean-700 mb-1.5" for="message">
+            <label class="block text-sm font-medium text-ink-700 mb-1.5" for="message">
               {b['booking.message']}
             </label>
             <textarea
@@ -352,7 +352,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
               name="message"
               rows="4"
               placeholder={b['booking.messagePlaceholder']}
-              class="w-full rounded-xl border border-sand-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-ocean-400 focus:border-transparent transition"
+              class="w-full rounded-xl border border-ink-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
             ></textarea>
           </div>
           <p id="form-error" class="text-sm text-rose-700 bg-rose-50 rounded-xl px-4 py-3 hidden" role="alert">
@@ -361,7 +361,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
             <a
               id="form-repli-lien"
               href="#"
-              class="inline-flex items-center gap-2 text-sm font-semibold text-ocean-700 hover:text-ocean-500 underline underline-offset-4 transition-colors"
+              class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-sky-500 underline underline-offset-4 transition-colors"
             >
               {b['booking.repliMailto']}
             </a>
@@ -370,67 +370,67 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
       </div>
 
       <!-- Récapitulatif : devis instantané -->
-      <aside class="bg-ocean-800 text-white rounded-2xl p-8 shadow-card lg:sticky lg:top-24 space-y-5">
+      <aside class="bg-ink-800 text-white rounded-2xl p-8 shadow-card lg:sticky lg:top-24 space-y-5">
         <h2 class="font-display text-2xl font-semibold">{b['booking.recapTitle']}</h2>
-        <p id="recap-hint" class="text-sm text-ocean-100/70">{b['booking.pickDates']}</p>
+        <p id="recap-hint" class="text-sm text-ink-100/70">{b['booking.pickDates']}</p>
 
         <div id="recap-details" class="space-y-3 text-sm hidden">
           <!-- Séjour : nombre de nuits + détail par saison -->
           <div class="space-y-1.5">
             <p class="flex justify-between gap-4">
-              <span class="text-ocean-100/80">{b['booking.stayPrice']}</span>
+              <span class="text-ink-100/80">{b['booking.stayPrice']}</span>
               <span id="recap-nights" class="font-semibold text-white tabular-nums"></span>
             </p>
-            <div id="recap-seasons" class="space-y-1 pl-3 text-xs text-ocean-100/70"></div>
-            <p class="flex justify-between gap-4 pt-2 border-t border-ocean-700/60">
-              <span class="text-ocean-100/80">{b['booking.subtotalStay']}</span>
+            <div id="recap-seasons" class="space-y-1 pl-3 text-xs text-ink-100/70"></div>
+            <p class="flex justify-between gap-4 pt-2 border-t border-ink-700/60">
+              <span class="text-ink-100/80">{b['booking.subtotalStay']}</span>
               <span id="recap-base" class="font-semibold text-white tabular-nums"></span>
             </p>
           </div>
 
           <!-- Options (packs) -->
           <p class="flex justify-between gap-4">
-            <span class="text-ocean-100/80">{b['booking.packsPrice']}</span>
+            <span class="text-ink-100/80">{b['booking.packsPrice']}</span>
             <span id="recap-packs" class="font-semibold text-white tabular-nums"></span>
           </p>
-          <div id="recap-packs-lines" class="space-y-1 pl-3 text-xs text-ocean-100/70"></div>
+          <div id="recap-packs-lines" class="space-y-1 pl-3 text-xs text-ink-100/70"></div>
 
           <!-- Taxe de séjour : appliquée aux seuls adultes (mineurs exonérés) -->
           <div class="space-y-1.5">
             <p class="flex justify-between gap-4">
-              <span class="text-ocean-100/80">{b['booking.taxeSejour']}</span>
+              <span class="text-ink-100/80">{b['booking.taxeSejour']}</span>
               <span id="recap-taxe" class="font-semibold text-white tabular-nums"></span>
             </p>
-            <p id="recap-taxe-detail" class="pl-3 text-xs text-ocean-100/70"></p>
+            <p id="recap-taxe-detail" class="pl-3 text-xs text-ink-100/70"></p>
           </div>
 
           <!-- Total dû -->
-          <p class="flex justify-between items-baseline gap-4 pt-4 border-t border-ocean-700">
+          <p class="flex justify-between items-baseline gap-4 pt-4 border-t border-ink-700">
             <span class="font-semibold">{b['booking.total']}</span>
             <span class="text-right">
               <span id="recap-total" class="font-display text-3xl font-semibold tabular-nums"></span>
-              <span class="block text-xs text-ocean-200/60 italic">{b['booking.totalNote']}</span>
+              <span class="block text-xs text-ink-200/60 italic">{b['booking.totalNote']}</span>
             </span>
           </p>
 
           <!-- Caution : remboursable, non incluse dans le total -->
           <p class="flex justify-between gap-4 text-xs">
-            <span class="text-ocean-100/70">{b['booking.cautionRefundable']}</span>
+            <span class="text-ink-100/70">{b['booking.cautionRefundable']}</span>
             <span id="recap-caution" class="font-semibold text-white tabular-nums"></span>
           </p>
         </div>
 
-        <p class="text-xs text-ocean-200/70 leading-relaxed pt-1">
+        <p class="text-xs text-ink-200/70 leading-relaxed pt-1">
           {b['booking.cautionNote'].replace('{montant}', String(tarifsData.caution))}
         </p>
         <button
           type="submit"
           id="booking-submit"
-          class="w-full bg-sunset-500 hover:bg-sunset-600 text-white font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="w-full bg-mint-500 hover:bg-mint-600 text-white font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {b['booking.submit']}
         </button>
-        <p class="text-xs text-ocean-100/60 italic">{b['booking.confirmNote']}</p>
+        <p class="text-xs text-ink-100/60 italic">{b['booking.confirmNote']}</p>
       </aside>
 
       <!-- Champs cachés FormSubmit (fallback) + packs/total pour l'email -->
@@ -456,7 +456,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
       </div>
       <a
         href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}`}
-        class="inline-block mt-8 bg-sunset-500 hover:bg-sunset-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors"
+        class="inline-block mt-8 bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors"
       >
         {b['booking.again']}
       </a>
