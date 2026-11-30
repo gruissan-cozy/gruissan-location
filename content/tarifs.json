@@ -101,7 +101,8 @@
         "es": "Limpieza de fin de estancia",
         "de": "Endreinigung"
       },
-      "prix": 65
+      "prix": 65,
+      "obligatoire": true
     },
     {
       "nom": {

@@ -129,6 +129,14 @@ describe('content/tarifs.json multilingue', () => {
     }
   });
 
+  it('marque le ménage de fin de séjour comme prestation payante obligatoire', () => {
+    const menage = tarifs.options.find((o: any) => o.prix === 65);
+    expect(menage, 'ménage à 65 € absent des options').toBeDefined();
+    expect(menage.obligatoire, 'le ménage doit être signalé obligatoire').toBe(true);
+    const autres = tarifs.options.filter((o: any) => o.prix !== 65);
+    expect(autres.every((o: any) => o.obligatoire !== true)).toBe(true);
+  });
+
   it('aucune traduction anglaise ne laisse une phrase française des listes', () => {
     const en = JSON.stringify(tarifs.inclus.map((i: any) => i.en));
     expect(en).not.toMatch(/Ménage|Draps|Location|Forfait/);
