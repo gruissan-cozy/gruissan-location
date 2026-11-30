@@ -95,6 +95,9 @@ function fmtDist(m: number): string {
   return m >= 1000 ? `${(m / 1000).toFixed(m % 1000 === 0 ? 0 : 1)} km` : `${m} m`;
 }
 
+// Distance de la plage : reprise de content/proximite.json (aucune valeur en dur).
+const distancePlage = proxiData.points.find((p) => p.id === 'plage-grazel')?.routes.walking.distance_m;
+
 // --- Avis clients : la section entière est masquée si aucun avis n'est publiable ---
 const avisListe: Avis[] = avisData.avis;
 const avisAffiches = avisVisibles(avisListe, lang);
@@ -283,14 +286,14 @@ const cfgCalendrier = {
         ))}
       </div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">Vue mer</p><p class="text-xs text-ink-500 mt-1">Depuis la terrasse</p></div>
-        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">❄️</div><p class="font-semibold text-ink-900">Climatisation</p><p class="text-xs text-ink-500 mt-1">Réversible</p></div>
-        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">📶</div><p class="font-semibold text-ink-900">Wi-Fi</p><p class="text-xs text-ink-500 mt-1">Haut débit</p></div>
-        <div class="rounded-2xl p-6 text-center" style="background:#fef3c7"><div class="text-3xl mb-2">🚗</div><p class="font-semibold text-ink-900">Parking</p><p class="text-xs text-ink-500 mt-1">Privé</p></div>
-        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🧺</div><p class="font-semibold text-ink-900">Lave-linge</p><p class="text-xs text-ink-500 mt-1">&amp; sèche-linge</p></div>
-        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🛏️</div><p class="font-semibold text-ink-900">2 chambres</p><p class="text-xs text-ink-500 mt-1">4 couchages</p></div>
-        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🍳</div><p class="font-semibold text-ink-900">Cuisine</p><p class="text-xs text-ink-500 mt-1">Équipée</p></div>
-        <div class="rounded-2xl p-6 text-center" style="background:#fef3c7"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">Plage</p><p class="text-xs text-ink-500 mt-1">200 m</p></div>
+        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.vueMer']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.vueMerDetail']}</p></div>
+        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">❄️</div><p class="font-semibold text-ink-900">{tr['appart.equip.clim']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.climDetail']}</p></div>
+        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">📶</div><p class="font-semibold text-ink-900">{tr['appart.equip.wifi']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.wifiDetail']}</p></div>
+        <div class="rounded-2xl p-6 text-center" style="background:#fef3c7"><div class="text-3xl mb-2">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
+        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🧺</div><p class="font-semibold text-ink-900">{tr['appart.equip.linge']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.lingeDetail']}</p></div>
+        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🛏️</div><p class="font-semibold text-ink-900">{tr['appart.chambres']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.couchages']}</p></div>
+        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🍳</div><p class="font-semibold text-ink-900">{tr['appart.equip.cuisine']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.cuisineDetail']}</p></div>
+        <div class="rounded-2xl p-6 text-center" style="background:#fef3c7"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
       </div>
     </div>
   </section>
@@ -330,9 +333,9 @@ const cfgCalendrier = {
       <div class="flex items-end justify-between mb-8">
         <div>
           <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['galerie.subtitle']}</p>
-          <h2 class="text-4xl font-bold text-ink-900">En images.</h2>
+          <h2 class="text-4xl font-bold text-ink-900">{tr['galerie.title']}</h2>
         </div>
-        <p class="text-sm text-ink-500">{tr['galerie.piecesTitre']} · {nombrePhotos}</p>
+        <p class="text-sm text-ink-500">{tr['galerie.piecesTitre']} · {nombrePhotos} {tr['galerie.photos'].replace('{0}', '')}</p>
       </div>
 
       <nav class="mt-6 flex flex-wrap gap-2" aria-label={tr['galerie.pieces']}>
@@ -353,7 +356,7 @@ const cfgCalendrier = {
             <h3 class="text-2xl font-bold text-ink-900">
               {groupe.categorie.titre[lang]}
               <span class="ml-3 text-sm font-normal text-ink-400 tabular-nums">
-                {groupe.photos.length}
+                {groupe.photos.length} {tr['galerie.photos'].replace('{0}', '')}
               </span>
             </h3>
             <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -474,10 +477,10 @@ const cfgCalendrier = {
               {tr['tarifs.parSemaine']}
             </p>
             <ul class:list={['space-y-2 text-sm mb-6', i === 1 ? 'text-white/90' : 'text-ink-500']}>
-              <li>✓ 4 voyageurs</li>
-              <li>✓ Wi-Fi &amp; clim</li>
-              <li>✓ Linge inclus</li>
-              {i === 1 && <li>✓ Pack bienvenue</li>}
+              <li>✓ {tr['tarifs.inclus.voyageurs']}</li>
+              <li>✓ {tr['tarifs.inclus.wifiClim']}</li>
+              <li>✓ {tr['tarifs.inclus.linge']}</li>
+              {i === 1 && <li>✓ {tr['tarifs.inclus.pack']}</li>}
             </ul>
             <p class:list={['mt-3 text-sm', i === 1 ? 'text-white/70' : 'text-ink-500']}>
               {saison.prix_nuit_min} € {tr['tarifs.parNuit']} · {saison.nuits_min} {tr['tarifs.nuitsMin']}
@@ -487,7 +490,7 @@ const cfgCalendrier = {
             </p>
             {i === 1 && (
               <a href="#contact" class="mt-6 block text-center bg-white text-mint-600 font-semibold py-3 rounded-full hover:bg-mint-50 transition-colors">
-                Réserver
+                {tr['tarifs.reserver']}
               </a>
             )}
           </div>
@@ -653,20 +656,20 @@ const cfgCalendrier = {
   <section id="guide" class="py-20 px-6 scroll-mt-16">
     <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
       <div>
-        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">Guide du séjour</p>
-        <h2 class="text-4xl font-bold text-ink-900 mb-6">Tout ce qu'il faut savoir, avant et pendant.</h2>
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['guide.teaser.tag']}</p>
+        <h2 class="text-4xl font-bold text-ink-900 mb-6">{tr['guide.teaser.title']}</h2>
         <p class="text-ink-500 leading-relaxed mb-8">
-          Check-in, codes d'accès, règles de la résidence, bonnes adresses à Gruissan, numéros d'urgence. Un guide pensé pour le téléphone, imprimable pour la table basse.
+          {tr['guide.teaser.desc']}
         </p>
         <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}guide/`} class="inline-flex items-center gap-2 text-mint-600 font-semibold hover:text-mint-700 transition-colors">
           {tr['nav.guide']} →
         </a>
       </div>
       <div class="grid grid-cols-2 gap-4">
-        <div class="bg-sky-50 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">Check-in</p><p class="text-sm text-ink-500">Arrivée autonome, code boîte à clés.</p></div>
-        <div class="bg-mint-50 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">Urgences</p><p class="text-sm text-ink-500">Pompiers, SAMU, propriétaire.</p></div>
-        <div class="rounded-3xl p-6" style="background:#fce7f3"><p class="font-bold text-ink-900 mb-1">Bonnes adresses</p><p class="text-sm text-ink-500">Marché, restaurants, plages.</p></div>
-        <div class="rounded-3xl p-6" style="background:#fef3c7"><p class="font-bold text-ink-900 mb-1">Règles</p><p class="text-sm text-ink-500">Non-fumeur, animaux sur demande.</p></div>
+        <div class="bg-sky-50 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.checkin']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.checkinDetail']}</p></div>
+        <div class="bg-mint-50 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.urgences']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.urgencesDetail']}</p></div>
+        <div class="rounded-3xl p-6" style="background:#fce7f3"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.adresses']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.adressesDetail']}</p></div>
+        <div class="rounded-3xl p-6" style="background:#fef3c7"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.regles']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.reglesDetail']}</p></div>
       </div>
     </div>
   </section>
@@ -809,13 +812,25 @@ const cfgCalendrier = {
           class="space-y-4 text-left"
         >
           <input type="hidden" name="_captcha" value="false" />
-          <input type="hidden" name="_subject" value={`Nouvelle demande — ${site.nom}`} />
+          <input type="hidden" name="_subject" value={tr['contact.sujet'].replace('{0}', site.nom)} />
           <div class="grid md:grid-cols-2 gap-4">
-            <input id="nom" name="nom" required placeholder={tr['contact.nom']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
-            <input id="email" name="email" type="email" required placeholder={tr['contact.email']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+            <div>
+              <label for="nom" class="sr-only">{tr['contact.nom']}</label>
+              <input id="nom" name="nom" required placeholder={tr['contact.nom']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+            </div>
+            <div>
+              <label for="email" class="sr-only">{tr['contact.email']}</label>
+              <input id="email" name="email" type="email" required placeholder={tr['contact.email']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+            </div>
           </div>
-          <input id="dates" name="dates" placeholder={tr['contact.dates']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
-          <textarea id="message" name="message" rows="4" required placeholder={tr['contact.message']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white"></textarea>
+          <div>
+            <label for="dates" class="sr-only">{tr['contact.dates']}</label>
+            <input id="dates" name="dates" placeholder={tr['contact.datesPlaceholder']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+          </div>
+          <div>
+            <label for="message" class="sr-only">{tr['contact.message']}</label>
+            <textarea id="message" name="message" rows="4" required placeholder={tr['contact.message']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white"></textarea>
+          </div>
           <button type="submit" class="w-full bg-mint-500 hover:bg-mint-600 text-white font-semibold py-3.5 rounded-full transition-colors">
             {tr['contact.envoyer']}
           </button>
@@ -861,7 +876,11 @@ const cfgCalendrier = {
           </div>
         </div>
       )}
-      <p class="mt-8 text-sm text-ink-300">gruissancozy@gmail.com</p>
+      {emailContact && (
+        <p class="mt-8 text-sm text-ink-300">
+          <a href={`mailto:${emailContact}`} class="hover:text-mint-400 transition-colors break-all">{emailContact}</a>
+        </p>
+      )}
     </div>
   </section>
 
