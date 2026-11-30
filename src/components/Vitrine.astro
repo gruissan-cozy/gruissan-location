@@ -240,7 +240,7 @@ const cfgCalendrier = {
           )}
           {montrerWhatsApp && whatsappLien && (
             <a href={whatsappLien} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold px-6 py-3 rounded-full transition-colors">
-              WhatsApp
+              {tr['contact.whatsapp']}
             </a>
           )}
         </div>
@@ -286,14 +286,14 @@ const cfgCalendrier = {
         ))}
       </div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.vueMer']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.vueMerDetail']}</p></div>
-        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">❄️</div><p class="font-semibold text-ink-900">{tr['appart.equip.clim']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.climDetail']}</p></div>
-        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">📶</div><p class="font-semibold text-ink-900">{tr['appart.equip.wifi']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.wifiDetail']}</p></div>
-        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
-        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🧺</div><p class="font-semibold text-ink-900">{tr['appart.equip.linge']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.lingeDetail']}</p></div>
-        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🛏️</div><p class="font-semibold text-ink-900">{tr['appart.chambres']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.couchages']}</p></div>
-        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🍳</div><p class="font-semibold text-ink-900">{tr['appart.equip.cuisine']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.cuisineDetail']}</p></div>
-        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
+        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.vueMer']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.vueMerDetail']}</p></div>
+        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">❄️</div><p class="font-semibold text-ink-900">{tr['appart.equip.clim']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.climDetail']}</p></div>
+        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">📶</div><p class="font-semibold text-ink-900">{tr['appart.equip.wifi']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.wifiDetail']}</p></div>
+        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
+        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🧺</div><p class="font-semibold text-ink-900">{tr['appart.equip.linge']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.lingeDetail']}</p></div>
+        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🛏️</div><p class="font-semibold text-ink-900">{tr['appart.chambres']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.couchages']}</p></div>
+        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🍳</div><p class="font-semibold text-ink-900">{tr['appart.equip.cuisine']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.cuisineDetail']}</p></div>
+        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
       </div>
     </div>
   </section>
@@ -328,14 +328,14 @@ const cfgCalendrier = {
   </section>
 
   <!-- Galerie -->
-  <section id="galerie" class="py-16 px-6 bg-sky-50 scroll-mt-16">
+  <section id="galerie" class="py-16 px-6 bg-mint-50 scroll-mt-16">
     <div class="max-w-6xl mx-auto">
       <div class="flex items-end justify-between mb-8">
         <div>
           <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['galerie.subtitle']}</p>
           <h2 class="text-4xl font-bold text-ink-900">{tr['galerie.title']}</h2>
         </div>
-        <p class="text-sm text-ink-500">{tr['galerie.piecesTitre']} · {nombrePhotos} {tr['galerie.photos'].replace('{0}', '')}</p>
+        <p class="text-sm text-ink-500">{tr['galerie.piecesTitre']} · {nombrePhotos} {tr['galerie.photos'].replace('{0}', '').trim()}</p>
       </div>
 
       <nav class="mt-6 flex flex-wrap gap-2" aria-label={tr['galerie.pieces']}>
@@ -556,9 +556,10 @@ const cfgCalendrier = {
           <button
             type="button"
             data-cal-precedent
+            aria-label={calTr['calendrier.precedent']}
             class="w-10 h-10 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
           >
-            ‹
+            <span aria-hidden="true">‹</span>
           </button>
           <div class="flex items-center gap-3">
             <label for="cal-mois" class="text-sm font-medium text-ink-700">{calTr['calendrier.label.mois']}</label>
@@ -578,9 +579,10 @@ const cfgCalendrier = {
           <button
             type="button"
             data-cal-suivant
+            aria-label={calTr['calendrier.suivant']}
             class="w-10 h-10 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
           >
-            ›
+            <span aria-hidden="true">›</span>
           </button>
         </div>
 
