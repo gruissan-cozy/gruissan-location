@@ -13,12 +13,12 @@ const lang: Lang = 'fr';
   <meta name="robots" content="noindex, nofollow, noarchive" slot="head" />
   <section class="mx-auto max-w-3xl px-4 py-8 sm:py-12">
     <header class="mb-8">
-      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sunset-600">Gruissan Plage</p>
-      <h1 id="tenant-title" class="mt-2 font-display text-3xl font-semibold text-ocean-900">Espace locataire</h1>
-      <p id="tenant-subtitle" class="mt-2 text-ocean-700/80"></p>
+      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-mint-600">Gruissan Plage</p>
+      <h1 id="tenant-title" class="mt-2 font-display text-3xl font-semibold text-ink-900">Espace locataire</h1>
+      <p id="tenant-subtitle" class="mt-2 text-ink-700/80"></p>
     </header>
     <div id="tenant-root" class="space-y-6" aria-live="polite">
-      <p id="tenant-loading" class="text-sm text-ocean-700/70">Chargement…</p>
+      <p id="tenant-loading" class="text-sm text-ink-700/70">Chargement…</p>
     </div>
     <p id="tenant-feedback" class="mt-5 hidden rounded-lg p-3 text-sm" role="status"></p>
   </section>
@@ -56,7 +56,7 @@ const lang: Lang = 'fr';
     const showMessage = (message: string, isError = false) => {
       if (!feedback) return;
       feedback.textContent = message;
-      feedback.className = `mt-5 rounded-lg p-3 text-sm ${isError ? 'bg-rose-50 text-rose-700' : 'bg-ocean-50 text-ocean-800'}`;
+      feedback.className = `mt-5 rounded-lg p-3 text-sm ${isError ? 'bg-rose-50 text-rose-700' : 'bg-ink-50 text-ink-800'}`;
     };
     const fail = (message: string) => {
       if (root) root.innerHTML = `<p class="rounded-xl bg-rose-50 p-4 text-rose-700">${escapeHtml(message)}</p>`;
@@ -138,13 +138,13 @@ const lang: Lang = 'fr';
       }
       container.replaceChildren(...data.map((section) => {
         const article = document.createElement('article');
-        article.className = 'rounded-xl border border-sand-200 bg-white p-4 shadow-card';
+        article.className = 'rounded-xl border border-ink-200 bg-white p-4 shadow-card';
         const heading = document.createElement('h3');
-        heading.className = 'mb-2 font-display text-lg font-semibold text-ocean-900';
+        heading.className = 'mb-2 font-display text-lg font-semibold text-ink-900';
         const titles = section.titre as Record<string, string>;
         heading.textContent = `${section.icone || '📄'} ${titles?.[lang] || titles?.fr || section.slug}`;
         const content = document.createElement('div');
-        content.className = 'space-y-2 text-sm leading-relaxed text-ocean-800/90';
+        content.className = 'space-y-2 text-sm leading-relaxed text-ink-800/90';
         const bodies = section.contenu as Record<string, string>;
         content.appendChild(safeGuideFragment(bodies?.[lang] || bodies?.fr || ''));
         article.append(heading, content);
@@ -205,23 +205,23 @@ const lang: Lang = 'fr';
     async function renderPanel() {
       const activeLabel = moment === 'checkin' ? tr['tenant.checkin'] : tr['tenant.checkout'];
       tenantRoot.innerHTML = `
-        <section class="rounded-2xl border border-sand-200 bg-white p-5 shadow-card sm:p-7">
-          <h2 class="font-display text-2xl font-semibold text-ocean-900">${escapeHtml(tr['tenant.guide'])}</h2>
-          <div id="tenant-guide" class="mt-4 space-y-3"><p class="text-sm text-ocean-700/70">…</p></div>
+        <section class="rounded-2xl border border-ink-200 bg-white p-5 shadow-card sm:p-7">
+          <h2 class="font-display text-2xl font-semibold text-ink-900">${escapeHtml(tr['tenant.guide'])}</h2>
+          <div id="tenant-guide" class="mt-4 space-y-3"><p class="text-sm text-ink-700/70">…</p></div>
         </section>
-        <section class="rounded-2xl border border-sand-200 bg-white p-5 shadow-card sm:p-7">
+        <section class="rounded-2xl border border-ink-200 bg-white p-5 shadow-card sm:p-7">
           <div class="flex flex-wrap gap-2" role="tablist">
-            <button type="button" data-moment="checkin" role="tab" aria-selected="${moment === 'checkin'}" class="min-h-11 rounded-full px-4 py-2 text-sm font-semibold ${moment === 'checkin' ? 'bg-ocean-800 text-white' : 'border border-ocean-200 text-ocean-800'}">${escapeHtml(tr['tenant.checkin'])}</button>
-            <button type="button" data-moment="checkout" role="tab" aria-selected="${moment === 'checkout'}" class="min-h-11 rounded-full px-4 py-2 text-sm font-semibold ${moment === 'checkout' ? 'bg-ocean-800 text-white' : 'border border-ocean-200 text-ocean-800'}">${escapeHtml(tr['tenant.checkout'])}</button>
+            <button type="button" data-moment="checkin" role="tab" aria-selected="${moment === 'checkin'}" class="min-h-11 rounded-full px-4 py-2 text-sm font-semibold ${moment === 'checkin' ? 'bg-ink-800 text-white' : 'border border-ink-200 text-ink-800'}">${escapeHtml(tr['tenant.checkin'])}</button>
+            <button type="button" data-moment="checkout" role="tab" aria-selected="${moment === 'checkout'}" class="min-h-11 rounded-full px-4 py-2 text-sm font-semibold ${moment === 'checkout' ? 'bg-ink-800 text-white' : 'border border-ink-200 text-ink-800'}">${escapeHtml(tr['tenant.checkout'])}</button>
           </div>
-          <h2 class="mt-5 font-display text-2xl font-semibold text-ocean-900">${escapeHtml(activeLabel)}</h2>
+          <h2 class="mt-5 font-display text-2xl font-semibold text-ink-900">${escapeHtml(activeLabel)}</h2>
           <div id="tenant-rooms" class="mt-5 space-y-4"></div>
           <div class="mt-8">
-            <h3 class="font-display text-xl font-semibold text-ocean-900">${escapeHtml(tr['tenant.signature'])}</h3>
-            <canvas id="tenant-signature" aria-label="${escapeHtml(tr['tenant.signature'])}" class="mt-3 h-40 w-full touch-none rounded-xl border border-sand-300 bg-white"></canvas>
-            <button type="button" id="tenant-clear-signature" class="mt-2 min-h-11 rounded-full border border-ocean-300 px-4 py-2 text-sm font-medium text-ocean-800">${escapeHtml(tr['tenant.signature.clear'])}</button>
+            <h3 class="font-display text-xl font-semibold text-ink-900">${escapeHtml(tr['tenant.signature'])}</h3>
+            <canvas id="tenant-signature" aria-label="${escapeHtml(tr['tenant.signature'])}" class="mt-3 h-40 w-full touch-none rounded-xl border border-ink-300 bg-white"></canvas>
+            <button type="button" id="tenant-clear-signature" class="mt-2 min-h-11 rounded-full border border-ink-300 px-4 py-2 text-sm font-medium text-ink-800">${escapeHtml(tr['tenant.signature.clear'])}</button>
           </div>
-          <button type="button" id="tenant-submit" class="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-sunset-500 px-6 py-3 text-sm font-semibold text-white hover:bg-sunset-600">${escapeHtml(tr['tenant.submit'])}</button>
+          <button type="button" id="tenant-submit" class="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-mint-500 px-6 py-3 text-sm font-semibold text-white hover:bg-mint-600">${escapeHtml(tr['tenant.submit'])}</button>
         </section>`;
       tenantRoot.querySelectorAll<HTMLButtonElement>('[data-moment]').forEach((button) => {
         button.addEventListener('click', () => void loadMoment(button.dataset.moment as Moment).catch(() => showMessage(tr['tenant.loadingError'], true)));
@@ -241,20 +241,20 @@ const lang: Lang = 'fr';
         const row = checklist.find((entry) => entry.room === room && entry.item === 'condition');
         if (!row) continue;
         const card = document.createElement('article');
-        card.className = 'rounded-xl border border-sand-200 bg-sand-50 p-4';
+        card.className = 'rounded-xl border border-ink-200 bg-ink-50 p-4';
         card.innerHTML = `
-          <h3 class="font-display text-lg font-semibold text-ocean-900">${escapeHtml(roomLabels[room])}</h3>
-          <label class="mt-3 flex min-h-11 items-center gap-3 text-sm text-ocean-800">
-            <input type="checkbox" data-ok class="h-5 w-5 rounded border-sand-300 text-ocean-700" ${row.ok ? 'checked' : ''} />
+          <h3 class="font-display text-lg font-semibold text-ink-900">${escapeHtml(roomLabels[room])}</h3>
+          <label class="mt-3 flex min-h-11 items-center gap-3 text-sm text-ink-800">
+            <input type="checkbox" data-ok class="h-5 w-5 rounded border-ink-300 text-ink-700" ${row.ok ? 'checked' : ''} />
             <span>${escapeHtml(tr['tenant.condition'])} — ${escapeHtml(tr['tenant.ok'])}</span>
           </label>
-          <label class="mt-2 block text-sm text-ocean-700">${escapeHtml(tr['tenant.problem'])}
-            <input data-note type="text" maxlength="300" value="${escapeHtml(row.note || '')}" class="mt-1 min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3 py-2 text-ocean-900" />
+          <label class="mt-2 block text-sm text-ink-700">${escapeHtml(tr['tenant.problem'])}
+            <input data-note type="text" maxlength="300" value="${escapeHtml(row.note || '')}" class="mt-1 min-h-11 w-full rounded-lg border border-ink-300 bg-white px-3 py-2 text-ink-900" />
           </label>
           <div data-preview class="mt-3 hidden"></div>
           <input data-file type="file" accept="image/*" capture="environment" class="sr-only" />
-          <button type="button" data-add class="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-ocean-300 bg-white px-4 py-2 text-sm font-semibold text-ocean-800">${escapeHtml(tr['tenant.addPhoto'])}</button>
-          <h4 class="mt-4 text-sm font-semibold text-ocean-800">${escapeHtml(tr['tenant.photos'])}</h4>
+          <button type="button" data-add class="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-ink-300 bg-white px-4 py-2 text-sm font-semibold text-ink-800">${escapeHtml(tr['tenant.addPhoto'])}</button>
+          <h4 class="mt-4 text-sm font-semibold text-ink-800">${escapeHtml(tr['tenant.photos'])}</h4>
           <div data-gallery class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3"></div>`;
         container.appendChild(card);
 
@@ -299,8 +299,8 @@ const lang: Lang = 'fr';
           const objectUrl = URL.createObjectURL(file);
           preview.classList.remove('hidden');
           preview.innerHTML = `<img src="${objectUrl}" alt="${escapeHtml(roomLabels[room])}" class="max-h-64 w-full rounded-lg object-cover" />
-            <div class="mt-2 flex gap-2"><button type="button" data-confirm class="min-h-11 rounded-full bg-ocean-800 px-4 py-2 text-sm font-semibold text-white">${escapeHtml(tr['tenant.confirmPhoto'])}</button>
-            <button type="button" data-retake class="min-h-11 rounded-full border border-ocean-300 px-4 py-2 text-sm">${escapeHtml(tr['tenant.photo.retake'])}</button></div>`;
+            <div class="mt-2 flex gap-2"><button type="button" data-confirm class="min-h-11 rounded-full bg-ink-800 px-4 py-2 text-sm font-semibold text-white">${escapeHtml(tr['tenant.confirmPhoto'])}</button>
+            <button type="button" data-retake class="min-h-11 rounded-full border border-ink-300 px-4 py-2 text-sm">${escapeHtml(tr['tenant.photo.retake'])}</button></div>`;
           preview.querySelector('[data-retake]')?.addEventListener('click', () => {
             URL.revokeObjectURL(objectUrl);
             fileInput.value = '';
