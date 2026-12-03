@@ -17,7 +17,7 @@
 | Aucune page dédiée à l'arrivée : le visiteur devait ouvrir le guide puis le formulaire | Page **`/acces/`** (et `/en/`, `/es/`, `/de/`) : adresse, carte, itinéraire routier, gares et aéroports mesurés, stationnement, accès à la résidence, horaires, ménage, caution |
 | Distances du quartier affichées uniquement sur l'accueil | Même source (`content/proximite.json`) reprise dans le guide et sur la page accès, jamais recopiée |
 | Transports absents | 4 liaisons mesurées (Narbonne, Béziers, Béziers-Cap d'Agde, Montpellier-Méditerranée) + la ligne 12 Citibus |
-| Horaires 16 h / 11 h publiés dans le guide mais « non fixés » dans la FAQ, et « 10 h » dans le modèle de réponse | `content/acces.json` devient la **seule** source des horaires ; FAQ et modèle de réponse alignés |
+| Horaires 16 h / 11 h publiés dans le guide mais « non fixés » dans la FAQ, et « 10 h » dans le modèle de réponse | `content/acces.json → horaires` devient la référence ; la page accès et le modèle de réponse l'utilisent. **Le guide garde encore ses heures en dur** (« à partir de 16 h », « départ avant 11 h ») : la déduplication reste à faire |
 
 ## Ce que l'audit reprochait
 
@@ -77,7 +77,7 @@ renvoie à la liste tenue par l'office de tourisme.
 |---|---|---|
 | Distances du quartier | `content/proximite.json` | accueil, guide, page accès (`lignesDistances`) |
 | Liaisons gare / aéroport | `content/acces.json → transports` | guide, page accès (`TableTransports`) |
-| Horaires arrivée / départ | `content/acces.json → horaires` | page accès, guide, FAQ |
+| Horaires arrivée / départ | `content/acces.json → horaires` (référence ; le guide et la FAQ portent encore la valeur en dur, déduplication à faire) | page accès, guide, FAQ |
 | Ménage et caution | `content/tarifs.json` (`options[].id = menage`, clé `caution`) | devis, page accès, guide (`BlocPratique`) |
 | Parking inclus | `content/tarifs.json` (`inclus[].id = parking`) | accueil, guide, page accès |
 
