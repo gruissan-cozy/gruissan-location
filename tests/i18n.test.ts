@@ -136,7 +136,7 @@ describe('i18n/calendrier.ts (calendrier de disponibilités)', () => {
         'calendrier.legende.occupe',
         'calendrier.legende.partiel',
         'calendrier.nuitsLibres',
-        'calendrier.choisirAccessible',
+        'calendrier.choisirSejourAccessible',
       ]) {
         expect(calendrier[lang][cle], `${cle} manquant en ${lang}`).toBeTruthy();
       }

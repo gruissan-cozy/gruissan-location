@@ -7,7 +7,7 @@ import type { Lang } from '../i18n';
 import { booking as bt } from '../i18n/booking';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import { adresseContact } from '../lib/legal';
-import { libelleTarif } from '../lib/contenu';
+import { configDevis } from '../lib/devis-site';
 import type { Pack } from '../lib/supabase';
 
 interface Props {
@@ -64,20 +64,10 @@ const cfg = {
   supabaseKey: isSupabaseConfigured ? String(import.meta.env.PUBLIC_SUPABASE_ANON_KEY) : '',
   supabaseConfigured: isSupabaseConfigured,
   email: emailContact,
-  capacite: site.capacite,
-  caution: tarifsData.caution,
-  taxeSejour: tarifsData.taxe_sejour_par_nuit_personne,
-  plafondTaxe:
-    (tarifsData as { plafond_par_nuit_et_personne?: number | string | null })
-      .plafond_par_nuit_et_personne ?? null,
-  saisons: tarifsData.saisons.map((s) => ({
-    id: s.id,
-    // Libellé déjà dans la langue de la page : le repli du récapitulatif
-    // (si le libellé i18n manquait) ne repart pas en français.
-    periode: libelleTarif(s.periode_i18n, lang) || s.periode,
-    prix_semaine: s.prix_semaine,
-    nuits_min: s.nuits_min,
-  })),
+  // Entrées du devis (saisons, taux de taxe, plafond, caution, capacité) :
+  // MÊME construction que le bandeau de l'accueil (src/lib/devis-site.ts).
+  // C'est ce qui garantit un prix identique sur les deux pages.
+  ...configDevis(tarifsData, site.capacite, lang),
   packs: packs.map((p) => ({
     id: p.id,
     slug: p.slug,
@@ -467,8 +457,10 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
 <script type="application/json" id="booking-cfg" set:html={cfgJson}></script>
 
 <script>
-  import { computeQuote, exceedsCapacity } from '../lib/pricing';
-  import type { PackUnite, Saison, SaisonId } from '../lib/pricing';
+  import { exceedsCapacity } from '../lib/pricing';
+  import type { PackUnite, SaisonId } from '../lib/pricing';
+  import { devisInstantane } from '../lib/devis-site';
+  import type { ConfigDevis } from '../lib/devis-site';
   import { controlerLectures } from '../lib/reservation-disponibilite';
   import { diagnostiquerEnvoi, lienMailtoRepli, messageEchecEnvoi } from '../lib/diagnostic-envoi';
   import type { SupabaseClient } from '@supabase/supabase-js';
@@ -483,17 +475,13 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
     ordre: number;
   }
 
-  interface BookingConfig {
+  /** Configuration sérialisée : le devis vient du module partagé. */
+  interface BookingConfig extends ConfigDevis {
     lang: string;
     supabaseUrl: string;
     supabaseKey: string;
     supabaseConfigured: boolean;
     email: string;
-    capacite: number;
-    caution: number;
-    taxeSejour: number;
-    plafondTaxe: number | null;
-    saisons: Saison[];
     packs: BookingPack[];
     s: Record<string, string>;
   }
@@ -518,11 +506,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
     supabaseConfigured,
     email,
     capacite,
-    saisons,
     packs,
-    caution,
-    taxeSejour,
-    plafondTaxe,
     s,
     lang,
   } = cfg;
@@ -637,19 +621,14 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
     return list;
   }
 
-  /** Devis instantané, calculé par la logique pure de src/lib/pricing.ts. */
+  /** Devis instantané : module partagé, identique au bandeau de l'accueil. */
   function currentQuote() {
-    return computeQuote({
-      checkIn: checkIn.value,
-      checkOut: checkOut.value,
-      adults: Number(adults.value) || 0,
-      minors: Number(minors.value) || 0,
-      capacite,
-      saisons,
+    return devisInstantane(cfg, {
+      arrivee: checkIn.value,
+      depart: checkOut.value,
+      adultes: Number(adults.value) || 0,
+      mineurs: Number(minors.value) || 0,
       packs: chosenPacks(),
-      caution,
-      taxeSejourParNuitPersonne: taxeSejour,
-      plafondTaxeParNuitPersonne: plafondTaxe,
     });
   }
 
