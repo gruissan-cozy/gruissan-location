@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import {
   fusionnerSectionsGuide,
   fusionnerTexte,
+  fourchettePrixNuit,
   libelleTarif,
   prixDepartNuit,
   sectionsPubliees,
@@ -221,5 +222,32 @@ describe('prixDepartNuit — prix d’appel de la section « réserver en direct
     expect(prixDepartNuit(null)).toBeNull();
     expect(prixDepartNuit(undefined)).toBeNull();
     expect(prixDepartNuit([{ prix_semaine: 690 }])).toBeNull();
+  });
+});
+
+describe('fourchettePrixNuit — priceRange des données structurées', () => {
+  it('encadre les prix réellement publiés', () => {
+    expect(fourchettePrixNuit(tarifs.saisons)).toEqual({ min: 120, max: 240 });
+  });
+
+  it('ignore les valeurs absentes, nulles ou aberrantes', () => {
+    expect(
+      fourchettePrixNuit([
+        { prix_nuit_min: 180 },
+        { prix_nuit_min: null },
+        { prix_nuit_min: 0 },
+        { prix_nuit_min: -50 },
+        { prix_nuit_min: Number.NaN },
+        {},
+        { prix_nuit_min: 240 },
+      ]),
+    ).toEqual({ min: 180, max: 240 });
+  });
+
+  it('ne fabrique aucune fourchette sans prix exploitable', () => {
+    expect(fourchettePrixNuit([])).toBeNull();
+    expect(fourchettePrixNuit(null)).toBeNull();
+    expect(fourchettePrixNuit(undefined)).toBeNull();
+    expect(fourchettePrixNuit([{ prix_semaine: 690 }])).toBeNull();
   });
 });

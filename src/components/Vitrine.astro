@@ -68,7 +68,7 @@ import {
   faqJsonLd,
   avisJsonLd,
   jsonLd,
-  noteMoyenne,
+  resumeAvis,
   type Avis,
   type FaqEntree,
 } from '../lib/confiance';
@@ -174,11 +174,17 @@ const usagesCartes = [
 // Prix d'appel « à partir de X € la nuit » : la plus basse des saisons publiées.
 const prixDepart = prixDepartNuit(tarifsData.saisons);
 
+// Date de référence commune au calendrier et aux contrôles d'avis (fraîcheur).
+const aujourdHui = new Date().toISOString().slice(0, 10);
+
 // --- Avis clients : la section entière est masquée si aucun avis n'est publiable ---
+// `aujourdHui` écarte les avis périmés (plus de 24 mois) et les dates futures :
+// la preuve sociale affichée est toujours celle d'avis réellement publiés.
 const avisListe: Avis[] = avisData.avis;
-const avisAffiches = avisVisibles(avisListe, lang);
-const montrerAvis = afficherSectionAvis(avisListe, lang);
-const moyenneAvis = noteMoyenne(avisListe, lang);
+const avisAffiches = avisVisibles(avisListe, lang, aujourdHui);
+const montrerAvis = afficherSectionAvis(avisListe, lang, aujourdHui);
+// Note agrégée et volume affichés ensemble (badge de l'accueil et section).
+const preuveSociale = resumeAvis(avisListe, lang, aujourdHui);
 const libelleSource = (source: string): string => tr[cleSourceAvis(source) ?? ''] ?? source;
 
 // --- FAQ : balisage structuré et repérage des points encore à valider ---
@@ -193,7 +199,6 @@ const annulationAPValider = annulationData.a_valider === true;
 // Les dates occupées viennent de la table `sejours` ; si Supabase n'est pas
 // configuré ou si la table n'existe pas encore, on retombe sur
 // content/disponibilites.json (voir src/lib/disponibilites.ts).
-const aujourdHui = new Date().toISOString().slice(0, 10);
 const slugParDefaut = moisParDefaut(aujourdHui);
 const slugDemande = Astro.url.searchParams.get('mois');
 const slugMoisCourant = slugDemande && parseMois(slugDemande) ? slugDemande : slugParDefaut;
@@ -416,6 +421,13 @@ const cfgDevis = {
             </a>
           )}
         </div>
+        <!-- Prix d'appel : la plus basse des saisons publiées, jamais un montant
+             écrit en dur (content/tarifs.json reste la seule source). -->
+        {prixDepart !== null && (
+          <p class="mt-4 text-sm font-semibold text-ink-700">
+            {tr['direct.prixDepuis'].replace('{0}', String(prixDepart))}
+          </p>
+        )}
         <p class="mt-6 text-sm font-medium text-mint-700">{tr['hero.reassurance']}</p>
         <div class="flex flex-wrap gap-x-8 gap-y-4 mt-8 text-sm">
           <div><p class="text-2xl font-bold text-ink-900">{site.surface_m2} m²</p><p class="text-ink-300">{tr['appart.surface']}</p></div>
@@ -448,10 +460,13 @@ const cfgDevis = {
             />
           </picture>
         </div>
-        {montrerAvis && (
+        {montrerAvis && preuveSociale && (
           <div class="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-[0_8px_24px_rgba(26,31,54,0.12)] p-4 flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-mint-100 flex items-center justify-center text-mint-600 text-xl">★</div>
-            <div><p class="font-bold text-ink-900 text-sm">{moyenneAvis} / 5</p><p class="text-xs text-ink-300">{tr['avis.title']}</p></div>
+            <div>
+              <p class="font-bold text-ink-900 text-sm">{preuveSociale.affichee} / 5</p>
+              <p class="text-xs text-ink-300">{preuveSociale.volume} {tr['avis.nb']}</p>
+            </div>
           </div>
         )}
       </div>
@@ -1151,8 +1166,8 @@ const cfgDevis = {
         <p class="text-ink-500 text-lg leading-relaxed max-w-2xl">{tr['avis.subtitle']}</p>
         <div class="mt-8 flex items-baseline gap-3">
           <span class="sr-only">{tr['avis.moyenne']}</span>
-          <span class="text-5xl font-bold text-ink-900 tabular-nums">{moyenneAvis}</span>
-          <span class="text-ink-500">/ 5 · {avisAffiches.length} {tr['avis.nb']}</span>
+          <span class="text-5xl font-bold text-ink-900 tabular-nums">{preuveSociale?.affichee}</span>
+          <span class="text-ink-500">/ 5 · {preuveSociale?.volume} {tr['avis.nb']}</span>
         </div>
         <div class="mt-8 grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {avisAffiches.map((avis) => (
@@ -1176,7 +1191,7 @@ const cfgDevis = {
           ))}
         </div>
       </div>
-      <script type="application/ld+json" set:html={jsonLd(avisJsonLd(avisListe, lang, site.nom))} />
+      <script type="application/ld+json" set:html={jsonLd(avisJsonLd(avisListe, lang, site.nom, aujourdHui))} />
     </section>
   )}
 
