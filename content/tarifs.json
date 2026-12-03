@@ -63,30 +63,35 @@
   ],
   "inclus": [
     {
+      "id": "wifi",
       "fr": "Wi-Fi fibre",
       "en": "Fibre Wi-Fi",
       "es": "Wi-Fi de fibra",
       "de": "Glasfaser-WLAN"
     },
     {
+      "id": "linge",
       "fr": "Draps et linge de maison",
       "en": "Bed linen and household linen",
       "es": "Ropa de cama y de hogar",
       "de": "Bettwäsche und Handtücher"
     },
     {
+      "id": "parking",
       "fr": "Parking privatif",
       "en": "Private parking",
       "es": "Aparcamiento privado",
       "de": "Privatparkplatz"
     },
     {
+      "id": "climatisation",
       "fr": "Climatisation réversible",
       "en": "Reversible air conditioning",
       "es": "Aire acondicionado reversible",
       "de": "Umkehrbare Klimaanlage"
     },
     {
+      "id": "lave-linge",
       "fr": "Lave-linge",
       "en": "Washing machine",
       "es": "Lavadora",
@@ -95,6 +100,7 @@
   ],
   "options": [
     {
+      "id": "menage",
       "nom": {
         "fr": "Ménage de fin de séjour",
         "en": "End-of-stay cleaning",
@@ -105,6 +111,7 @@
       "obligatoire": true
     },
     {
+      "id": "velos",
       "nom": {
         "fr": "Location de vélos",
         "en": "Bike rental",
@@ -114,6 +121,7 @@
       "prix": 45
     },
     {
+      "id": "plage",
       "nom": {
         "fr": "Forfait plage (parasol + transats)",
         "en": "Beach package (parasol + sun loungers)",

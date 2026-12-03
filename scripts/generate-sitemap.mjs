@@ -44,6 +44,7 @@ const PRIORITES = {
   '': 1.0,
   reserver: 0.9,
   guide: 0.8,
+  acces: 0.7,
   'mentions-legales': 0.3,
   confidentialite: 0.3,
   'conditions-generales': 0.3,

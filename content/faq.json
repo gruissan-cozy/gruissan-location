@@ -43,10 +43,10 @@
         "de": "Ab welcher Uhrzeit kann ich anreisen?"
       },
       "reponse": {
-        "fr": "L'heure d'arrivée n'est pas encore fixée dans nos informations. Nous proposons en général un créneau dans l'après-midi, à convenir ensemble avant le séjour. À valider par le propriétaire : indiquer l'heure d'arrivée et, le cas échéant, le mode de remise des clés.",
-        "en": "Check-in time is not yet set in our information. We generally suggest an afternoon window, to be agreed together before the stay. To be confirmed by the owner: the check-in time and, where applicable, how the keys are handed over.",
-        "es": "La hora de llegada aún no está fijada en nuestra información. Por lo general proponemos una franja por la tarde, a concertar antes de la estancia. Pendiente de validar por el propietario: la hora de llegada y, en su caso, la forma de entrega de llaves.",
-        "de": "Die Anreisezeit ist in unseren Informationen noch nicht festgelegt. Wir schlagen im Allgemeinen einen Zeitraum am Nachmittag vor, der vor dem Aufenthalt abgesprochen wird. Vom Eigentümer zu bestätigen: die Anreisezeit und gegebenenfalls die Schlüsselübergabe."
+        "fr": "L'arrivée se fait à partir de 16 h : les clés vous sont remises à la résidence Les Régates. Une arrivée plus tôt reste possible selon l'état du logement : demandez-la la veille, nous confirmons l'heure exacte avec le code d'entrée.",
+        "en": "Arrival is from 4 pm: the keys are handed over at the Les Régates residence. An earlier arrival is possible depending on the state of the apartment: ask the day before, and we confirm the exact time together with the door code.",
+        "es": "La llegada se hace a partir de las 16 h: las llaves se entregan en la residencia Les Régates. Una llegada más temprana es posible según el estado del alojamiento: pídela la víspera y confirmamos la hora exacta junto con el código de entrada.",
+        "de": "Die Anreise ist ab 16 Uhr möglich: Die Schlüssel werden in der Wohnanlage Les Régates übergeben. Eine frühere Anreise ist je nach Zustand der Wohnung möglich: Fragen Sie am Vortag, wir bestätigen die genaue Uhrzeit zusammen mit dem Türcode."
       }
     },
     {
@@ -59,10 +59,10 @@
         "de": "Bis welcher Uhrzeit muss die Wohnung geräumt sein?"
       },
       "reponse": {
-        "fr": "L'heure de départ n'est pas encore fixée dans nos informations. Nous demandons en général de libérer l'appartement le matin, avant midi, afin de laisser le temps de préparer le logement pour les arrivées suivantes. À valider par le propriétaire.",
-        "en": "Check-out time is not yet set in our information. We generally ask guests to leave in the morning, before noon, so the property can be prepared for the next arrivals. To be confirmed by the owner.",
-        "es": "La hora de salida aún no está fijada en nuestra información. Por lo general pedimos dejar el apartamento por la mañana, antes del mediodía, para dar tiempo a preparar el alojamiento para las siguientes llegadas. Pendiente de validar por el propietario.",
-        "de": "Die Abreisezeit ist in unseren Informationen noch nicht festgelegt. Wir bitten die Gäste im Allgemeinen, die Wohnung am Vormittag, vor 12 Uhr, zu verlassen, damit sie für die nächsten Gäste vorbereitet werden kann. Vom Eigentümer zu bestätigen."
+        "fr": "Le départ se fait avant 11 h, état des lieux de sortie et restitution de la caution compris. Un départ plus tardif est possible lorsque le séjour suivant le permet : demandez-le.",
+        "en": "Departure is before 11 am, including the check-out inventory and the return of the security deposit. A later departure is possible when the next stay allows it: just ask.",
+        "es": "La salida se hace antes de las 11 h, con inventario de salida y devolución de la fianza incluidos. Una salida más tarde es posible cuando la siguiente estancia lo permite: solo tienes que pedirlo.",
+        "de": "Die Abreise erfolgt vor 11 Uhr, einschließlich Abnahmeprüfung und Rückgabe der Kaution. Eine spätere Abreise ist möglich, wenn der nächste Aufenthalt es zulässt: Fragen Sie einfach."
       }
     },
     {

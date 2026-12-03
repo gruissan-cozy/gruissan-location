@@ -925,9 +925,14 @@ const cfgCalendrier = {
         <p class="text-ink-500 leading-relaxed mb-8">
           {tr['guide.teaser.desc']}
         </p>
-        <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}guide/`} class="inline-flex items-center gap-2 text-mint-600 font-semibold hover:text-mint-700 transition-colors">
-          {tr['nav.guide']} →
-        </a>
+        <div class="flex flex-wrap gap-x-8 gap-y-3">
+          <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}guide/`} class="inline-flex items-center gap-2 text-mint-600 font-semibold hover:text-mint-700 transition-colors">
+            {tr['nav.guide']} →
+          </a>
+          <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}acces/`} class="inline-flex items-center gap-2 text-ink-700 font-semibold hover:text-ink-900 transition-colors">
+            {tr['nav.acces']} →
+          </a>
+        </div>
       </div>
       <div class="grid grid-cols-2 gap-4">
         <div class="bg-sky-50 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.checkin']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.checkinDetail']}</p></div>

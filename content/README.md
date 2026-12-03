@@ -64,3 +64,36 @@ au code. Chaque modèle porte un `id`, une `categorie`, un `nom` en 4 langues et
 un `texte` contenant des variables entre accolades (`{nom}`, `{dates}`…) :
 une variable absente du message reste affichée telle quelle dans le texte,
 elle n'est jamais remplacée par une valeur inventée.
+
+## guide.json
+Sections du guide d'accueil numérique (`/guide/`). Ce fichier fait foi sur la
+**liste** des sections publiées :
+
+- une section ajoutée ici est publiée même quand Supabase est configuré : les
+  lignes de la table `guide_sections` n'écrasent que les textes des slugs déjà
+  présents (le back office reste le lieu d'édition des textes, pas du sommaire) ;
+- le tableau `retirees` liste les sections retirées : elles ne sont plus
+  publiées, même si une ligne subsiste dans le back office.
+
+Chaque section porte un `slug` (ancre du sommaire), un `titre` et un `contenu`
+HTML dans les quatre langues, une `icone` et un `ordre`.
+
+## acces.json
+Page « Accès & arrivée » (`/acces/`) et blocs pratiques du guide. Deux natures
+de données :
+
+- **textes de l'hôte**, éditables dans les quatre langues : `residence.acces`
+  (bâtiment, étage, code d'entrée, boîte à clés), `voiture.etapes` (itinéraire
+  routier) et `voiture.sans_voiture` (train, avion, bus) ;
+- **itinéraires mesurés** (`transports[]`) : distance routière et durée depuis
+  la résidence, calculées sur les données OpenStreetMap (OSRM) — jamais saisies
+  à la main. `mesure` conserve la source et la date du calcul, affichées sous le
+  tableau ; la commande de recalcul est dans
+  `docs/refonte/volet-6-guide-acces.md`.
+
+`horaires.arrivee` et `horaires.depart` (format `HH:MM`) sont la **seule**
+source des heures d'arrivée et de départ : la page, le guide et la FAQ les
+reprennent. Une valeur mal formée n'est pas affichée.
+
+Le ménage de fin de séjour et la caution ne sont pas dupliqués ici : ils restent
+dans `tarifs.json` (option `menage`, clé `caution`), la même source que le devis.

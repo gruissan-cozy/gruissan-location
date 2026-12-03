@@ -89,7 +89,7 @@ describe('lib/seo.ts — analyse d’une page', () => {
 
   it('couvre toutes les sections réellement publiées dans les quatre langues', () => {
     expect([...SECTIONS_MULTILINGUES].sort()).toEqual(
-      ['conditions-generales', 'confidentialite', 'guide', 'mentions-legales', 'reserver'].sort(),
+      ['acces', 'conditions-generales', 'confidentialite', 'guide', 'mentions-legales', 'reserver'].sort(),
     );
   });
 });

@@ -1,0 +1,67 @@
+---
+/**
+ * Tableau des gares et aéroports (page guide et page accès).
+ *
+ * Les distances et durées viennent de `content/acces.json`, mesurées par un
+ * calcul d'itinéraire OpenStreetMap/OSRM : aucune valeur n'est saisie ici. Le
+ * lien « Itinéraire » est construit par `lienItineraireOsm` depuis les
+ * coordonnées publiées, jamais par un gabarit d'URL recopié.
+ */
+import acces from '../../../content/acces.json';
+import site from '../../../content/site.json';
+import { formaterDistance, formaterDuree, lienItineraireOsm, type Transport } from '../../lib/acces';
+import { accesT } from '../../i18n/acces';
+import type { Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props as Props;
+const tr = accesT[lang];
+const residence = { latitude: site.latitude, longitude: site.longitude };
+const transports = acces.transports as Transport[];
+const texte = (source: Record<string, string>) => source[lang] ?? source.fr ?? '';
+---
+
+<div class="overflow-x-auto">
+  <table class="w-full text-left border-collapse text-sm sm:text-base">
+    <caption class="sr-only">{tr['acces.transports.titre']}</caption>
+    <thead>
+      <tr class="text-xs uppercase tracking-widest text-ink-500">
+        <th scope="col" class="py-2 pr-4 font-semibold">{tr['acces.transports.liaison']}</th>
+        <th scope="col" class="py-2 px-4 font-semibold text-right whitespace-nowrap">{tr['acces.transports.distance']}</th>
+        <th scope="col" class="py-2 px-4 font-semibold text-right whitespace-nowrap">{tr['acces.transports.duree']}</th>
+        <th scope="col" class="py-2 pl-4 font-semibold text-right whitespace-nowrap">{tr['acces.transports.itineraire']}</th>
+      </tr>
+    </thead>
+    <tbody class="text-ink-800">
+      {transports.map((transport) => {
+        const itineraire = lienItineraireOsm(residence, transport.coordonnees, 'driving');
+        return (
+          <tr class="border-t border-ink-200/70">
+            <th scope="row" class="py-3 pr-4 font-medium text-left">
+              {texte(transport.nom)}
+              <span class="block text-xs font-normal text-ink-500">{texte(transport.detail)}</span>
+            </th>
+            <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap">
+              {formaterDistance(transport.route?.distance_m, lang) || '—'}
+            </td>
+            <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap">
+              {formaterDuree(transport.route?.duration_min) || '—'}
+            </td>
+            <td class="py-3 pl-4 text-right whitespace-nowrap">
+              {itineraire ? (
+                <a
+                  href={itineraire}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-mint-600 font-semibold hover:text-mint-700 transition-colors"
+                >{tr['acces.transports.itineraire']} →</a>
+              ) : '—'}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>
+<p class="mt-4 text-sm text-ink-500">{tr['acces.transports.note']}</p>
+<p class="mt-1 text-xs text-ink-500/80">{acces.mesure.source} · {acces.mesure.date}</p>
