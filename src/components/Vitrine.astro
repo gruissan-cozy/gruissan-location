@@ -25,8 +25,10 @@ import {
 import { adresseContact } from '../lib/legal';
 import { libelleTarif, prixDepartNuit } from '../lib/contenu';
 import { configDevis, devisInstantane } from '../lib/devis-site';
+import type { Devis } from '../lib/pricing';
 import {
   premierSejourLibre,
+  plageEtendue,
   sejourPreselectionne,
   nuitsMinDepuisSaisons,
 } from '../lib/sejour-preselection';
@@ -223,6 +225,33 @@ const devisDefaut = sejourDefaut
   : null;
 const fmtPrix = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' });
 
+/**
+ * Ligne de détail du bandeau : mêmes trois cas que le récapitulatif de
+ * /reserver (minimum de nuits, taxe non calculable, montants), pour que le
+ * premier rendu ne diffère pas de l'état après interaction.
+ */
+function detailDevis(devis: Devis): string {
+  if (devis.tooShort) {
+    return b['booking.minNights']
+      .replace('{saison}', devis.saisonForte.periode)
+      .replace('{n}', String(devis.saisonForte.nuits_min));
+  }
+  const taxe = devis.taxeSejourDetail;
+  const libelleTaxe = taxe.calculable
+    ? `${b['booking.taxeSejour']} ${fmtPrix.format(taxe.montant)}`
+    : `${b['booking.taxeSejour']} ${b['booking.toConfirm']} · ${b['booking.taxeNotCalculable']}`;
+  return `${libelleTaxe} · ${b['booking.perNight']} ${fmtPrix.format(
+    devis.stay / Math.max(1, devis.nights),
+  )}`;
+}
+
+/** Détail et mention « taxe incluse » : jamais « 0,00 € » quand le taux manque. */
+const detailDefaut = devisDefaut ? detailDevis(devisDefaut) : b['booking.pickDates'];
+const mentionDefaut =
+  devisDefaut && !devisDefaut.taxeSejourDetail.calculable
+    ? dv['devis.mentionSansTaxe']
+    : dv['devis.mention'];
+
 function libelleMois(slug: string): string {
   const p = parseMois(slug);
   return p ? `${MOIS_PAR_LANGUE[lang][p.mois - 1]} ${p.annee}` : slug;
@@ -260,9 +289,18 @@ const legendes = [
   { classe: 'bg-amber-300 ring-amber-400', libelle: calTr['calendrier.legende.partiel'] },
 ];
 
-/** Séjour proposé par un clic sur un jour libre (borné par la plage et la saison). */
+/**
+ * Séjour proposé par un clic sur un jour libre.
+ *
+ * `j.plageLibre` est bornée au mois rendu par `construireMois` : `plageEtendue`
+ * la repousse sur la plage réellement libre (même source de disponibilités)
+ * avant de la borner au séjour type et au minimum de la saison. Sans cela, un
+ * clic le 31 janvier proposait 1 nuit alors que février est libre.
+ */
 function sejourDuJour(j: JourCalendrier) {
-  return j.plageLibre ? sejourPreselectionne(j.iso, j.plageLibre, { nuitsMin }) : null;
+  if (!j.plageLibre) return null;
+  const plage = plageEtendue(j.iso, j.plageLibre, plages, { nuitsMin });
+  return sejourPreselectionne(j.iso, plage, { nuitsMin });
 }
 
 /** Nom du mois + état du jour, ou action « choisir ce séjour » (lecteurs d'écran). */
@@ -332,9 +370,13 @@ const cfgDevis = {
     perNight: b['booking.perNight'],
     nights: b['booking.nights'],
     taxeSejour: b['booking.taxeSejour'],
+    toConfirm: b['booking.toConfirm'],
+    taxeNotCalculable: b['booking.taxeNotCalculable'],
     minNights: b['booking.minNights'],
     capacityError: b['booking.capacityError'],
     invalide: dv['devis.invalide'],
+    mention: dv['devis.mention'],
+    mentionSansTaxe: dv['devis.mentionSansTaxe'],
     seasonHaute: b['booking.season.haute'],
     seasonMoyenne: b['booking.season.moyenne'],
     seasonBasse: b['booking.season.basse'],
@@ -492,9 +534,7 @@ const cfgDevis = {
 
       <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
         <p data-devis-detail class="text-sm text-ink-500" role="status" aria-live="polite">
-          {devisDefaut
-            ? `${b['booking.taxeSejour']} ${fmtPrix.format(devisDefaut.taxeSejour)} · ${b['booking.perNight']} ${fmtPrix.format(devisDefaut.stay / Math.max(1, devisDefaut.nights))}`
-            : b['booking.pickDates']}
+          {detailDefaut}
         </p>
         <a
           data-devis-cta
@@ -508,7 +548,7 @@ const cfgDevis = {
           {dv['devis.cta']}
         </a>
       </div>
-      <p class="mt-2 text-xs text-ink-400">{dv['devis.mention']}</p>
+      <p data-devis-mention class="mt-2 text-xs text-ink-400">{mentionDefaut}</p>
     </form>
   </section>
 
@@ -1421,6 +1461,7 @@ const cfgDevis = {
       const champTotal = document.querySelector<HTMLElement>('[data-devis-total]');
       const champNuits = document.querySelector<HTMLElement>('[data-devis-nuits]');
       const champDetail = document.querySelector<HTMLElement>('[data-devis-detail]');
+      const champMention = document.querySelector<HTMLElement>('[data-devis-mention]');
       const cta = document.querySelector<HTMLAnchorElement>('[data-devis-cta]');
       if (!arrivee || !depart) return;
       const champArrivee: HTMLInputElement = arrivee;
@@ -1475,12 +1516,20 @@ const cfgDevis = {
                 ? cfg.s.capacityError.replace('{n}', String(cfg.capacite))
                 : cfg.s.invalide;
           }
+          if (champMention) champMention.textContent = cfg.s.mention;
           return;
         }
 
         if (champTotal) champTotal.textContent = money.format(devis.total);
         if (champNuits) champNuits.textContent = `${devis.nights} ${cfg.s.nights}`;
+        if (champMention) {
+          champMention.textContent = devis.taxeSejourDetail.calculable
+            ? cfg.s.mention
+            : cfg.s.mentionSansTaxe;
+        }
         if (champDetail) {
+          // Mêmes trois cas que le récapitulatif de /reserver : minimum de
+          // nuits, taxe non calculable (jamais « 0,00 € »), montants.
           champDetail.textContent = devis.tooShort
             ? cfg.s.minNights
                 .replace(
@@ -1488,9 +1537,11 @@ const cfgDevis = {
                   saisons[devis.saisonForte.id as SaisonId] ?? devis.saisonForte.periode,
                 )
                 .replace('{n}', String(devis.saisonForte.nuits_min))
-            : `${cfg.s.taxeSejour} ${money.format(devis.taxeSejour)} · ${cfg.s.perNight} ${money.format(
-                devis.stay / Math.max(1, devis.nights),
-              )}`;
+            : devis.taxeSejourDetail.calculable
+              ? `${cfg.s.taxeSejour} ${money.format(devis.taxeSejour)} · ${cfg.s.perNight} ${money.format(
+                  devis.stay / Math.max(1, devis.nights),
+                )}`
+              : `${cfg.s.taxeSejour} ${cfg.s.toConfirm} · ${cfg.s.taxeNotCalculable}`;
         }
       }
 
@@ -1507,7 +1558,7 @@ const cfgDevis = {
   <script>
 import { ajouterMois, construireMois, grilleSemaines, parseMois } from '../lib/calendrier';
 import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
-import { nuitsMinDepuisSaisons, sejourPreselectionne } from '../lib/sejour-preselection';
+import { nuitsMinDepuisSaisons, plageEtendue, sejourPreselectionne } from '../lib/sejour-preselection';
 import type { Saison } from '../lib/pricing';
 
     interface CalendrierCfg {
@@ -1563,9 +1614,20 @@ import type { Saison } from '../lib/pricing';
         partiel: 'bg-amber-50/60 text-amber-800',
       };
 
-      /** Séjour proposé par un clic sur un jour libre (borné plage + saison). */
-      const sejourDuJour = (j: JourCalendrier) =>
-        j.plageLibre ? sejourPreselectionne(j.iso, j.plageLibre, { nuitsMin }) : null;
+      /**
+       * Séjour proposé par un clic sur un jour libre (borné plage + saison).
+       * Même règle que le rendu serveur : la plage du mois affiché est d'abord
+       * repoussée sur la plage réellement libre (`plages` vient de
+       * `calendrier-cfg`, donc de la même source de disponibilités).
+       */
+      const sejourDuJour = (j: JourCalendrier) => {
+        if (!j.plageLibre) return null;
+        return sejourPreselectionne(
+          j.iso,
+          plageEtendue(j.iso, j.plageLibre, plages, { nuitsMin }),
+          { nuitsMin },
+        );
+      };
 
       /** Lien /reserver pré-rempli : un séjour plausible, jamais la plage entière. */
       const lienReserver = (j: JourCalendrier) => {

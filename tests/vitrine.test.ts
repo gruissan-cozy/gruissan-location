@@ -104,6 +104,25 @@ describe('Vitrine.astro — calendrier au chargement', () => {
     expect(vitrine).not.toMatch(/arrivee=\$\{plage\.debut\}&depart=\$\{plage\.fin\}/);
   });
 
+  it('repousse la plage libre au-delà du mois affiché avant de présélectionner', () => {
+    // `construireMois` coupe `plageLibre` au dernier jour du mois rendu : sans
+    // `plageEtendue`, un clic le 31 janvier proposait 1 nuit alors que février
+    // est libre — sous le minimum de la saison. Une fois côté serveur, une fois
+    // dans le script client (bascule de mois sans rechargement).
+    expect(vitrine.match(/plageEtendue\(/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  });
+
+  it('annonce le minimum de nuits et la taxe non calculable dès le rendu serveur', () => {
+    // Mêmes trois cas que le récapitulatif de /reserver : le premier rendu ne
+    // doit pas différer de l'état après interaction, et une taxe de séjour au
+    // taux absent s'annonce « à confirmer » — jamais « 0,00 € ».
+    expect(vitrine).toContain('if (devis.tooShort)');
+    expect(vitrine).toContain('detailDevis(devisDefaut)');
+    expect(vitrine).toContain('taxeSejourDetail.calculable');
+    expect(vitrine).toContain('data-devis-mention');
+    expect(vitrine).toContain("b['booking.toConfirm']");
+  });
+
   it('ne lit aucune troisième source de disponibilités', () => {
     // Source de vérité unique (docs/roadmap/2026-11-reservation-disponibilites.md) :
     // sejours + calendar_blocks, via src/lib/disponibilites.ts. La table

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import tarifsData from '../content/tarifs.json';
+import dispoJson from '../content/disponibilites.json';
 import {
   NUITS_SEJOUR_TYPE,
   nuitsMinDepuisSaisons,
+  plageEtendue,
   premierSejourLibre,
   sejourPreselectionne,
 } from '../src/lib/sejour-preselection';
+import { construireMois } from '../src/lib/calendrier';
+import { plagesDepuisJson } from '../src/lib/disponibilites';
 import type { Plage } from '../src/lib/calendrier';
 
 /**
@@ -138,6 +142,118 @@ describe('sejourPreselectionne — cas limites', () => {
       nuits: 1,
       nuitsMin: 1,
     });
+  });
+});
+
+describe('plageEtendue — la plage libre réelle dépasse le mois affiché', () => {
+  // `construireMois` découpe `plageLibre` aux jours du mois rendu : sans
+  // extension, un clic le 30 janvier ne voyait que le 31 et proposait 1 nuit.
+  const HIVER_LIBRE: Plage = { debut: '2026-12-01', fin: '2027-02-28', etat: 'libre' };
+  const PLAGE_JANVIER: Plage = { debut: '2027-01-01', fin: '2027-01-31', etat: 'libre' };
+  const PLAGE_FIN_DECEMBRE: Plage = { debut: '2026-12-28', fin: '2026-12-31', etat: 'libre' };
+
+  it('repousse la fin de plage dans le mois suivant libre', () => {
+    const etendue = plageEtendue('2027-01-30', PLAGE_JANVIER, [HIVER_LIBRE], { nuitsMin });
+    expect(etendue).toEqual({ debut: '2027-01-01', fin: '2027-02-05' });
+  });
+
+  it('propose enfin un séjour au-dessus du minimum de la saison (31 janvier)', () => {
+    // Défaut relevé en revue : la plage bornée au mois donnait 1 nuit, sous le
+    // minimum de 2 nuits de la basse saison.
+    expect(sejourPreselectionne('2027-01-31', PLAGE_JANVIER, { nuitsMin })?.nuits).toBe(1);
+    const sejour = sejourPreselectionne(
+      '2027-01-31',
+      plageEtendue('2027-01-31', PLAGE_JANVIER, [HIVER_LIBRE], { nuitsMin }),
+      { nuitsMin },
+    );
+    expect(sejour?.nuits).toBe(NUITS_SEJOUR_TYPE);
+    expect(sejour?.depart).toBe('2027-02-07');
+  });
+
+  it('enjambe la fin d’année (28 décembre → 4 janvier)', () => {
+    const sejour = sejourPreselectionne(
+      '2026-12-28',
+      plageEtendue('2026-12-28', PLAGE_FIN_DECEMBRE, [HIVER_LIBRE], { nuitsMin }),
+      { nuitsMin },
+    );
+    expect(sejour).toEqual({
+      arrivee: '2026-12-28',
+      depart: '2027-01-04',
+      nuits: NUITS_SEJOUR_TYPE,
+      nuitsMin: 2,
+    });
+  });
+
+  it('s’arrête sur la première nuit occupée', () => {
+    const occupe: Plage = { debut: '2027-02-01', fin: '2027-03-31', etat: 'occupe' };
+    const etendue = plageEtendue('2027-01-28', PLAGE_JANVIER, [occupe], { nuitsMin });
+    expect(etendue?.fin).toBe('2027-01-31');
+    expect(sejourPreselectionne('2027-01-28', etendue, { nuitsMin })?.nuits).toBe(4);
+  });
+
+  it('s’arrête aussi sur un jour « sur demande » (partiel)', () => {
+    const partiel: Plage = { debut: '2027-02-01', fin: '2027-02-28', etat: 'partiel' };
+    expect(plageEtendue('2027-01-28', PLAGE_JANVIER, [partiel], { nuitsMin })?.fin).toBe(
+      '2027-01-31',
+    );
+  });
+
+  it('ne va pas au-delà du séjour type, même si tout est libre', () => {
+    const plage: Plage = { debut: '2027-01-01', fin: '2027-01-02', etat: 'libre' };
+    expect(plageEtendue('2027-01-01', plage, [HIVER_LIBRE], { nuitsMin })?.fin).toBe('2027-01-07');
+    // Un séjour type explicite borne l'extension en conséquence.
+    expect(plageEtendue('2027-01-01', plage, [HIVER_LIBRE], { nuitsVisees: 3 })?.fin).toBe(
+      '2027-01-03',
+    );
+  });
+
+  it('laisse une plage déjà assez longue inchangée et refuse l’absence de plage', () => {
+    expect(plageEtendue('2026-12-01', DECEMBRE, [], { nuitsMin })).toEqual({
+      debut: '2026-12-01',
+      fin: '2026-12-31',
+    });
+    expect(plageEtendue('2026-12-01', null, [HIVER_LIBRE], { nuitsMin })).toBeNull();
+  });
+});
+
+describe('intégration calendrier → présélection (repli JSON de disponibilités)', () => {
+  // Bout en bout, sur les données réellement livrées : janvier ET février 2027
+  // sont libres, mais `construireMois` coupe la plage au dernier jour du mois.
+  const plages = plagesDepuisJson(dispoJson);
+
+  it('le 31 janvier propose un vrai séjour malgré la plage coupée au mois', () => {
+    const mois = construireMois(2027, 1, plages, { aujourdHui: '2026-12-04' });
+    const jour = mois.jours.find((j) => j.iso === '2027-01-31');
+    expect(jour?.plageLibre?.fin).toBe('2027-01-31'); // bornée au mois affiché
+
+    const sejour = sejourPreselectionne(
+      jour!.iso,
+      plageEtendue(jour!.iso, jour!.plageLibre, plages, { nuitsMin }),
+      { nuitsMin },
+    );
+    expect(sejour).toEqual({
+      arrivee: '2027-01-31',
+      depart: '2027-02-07',
+      nuits: NUITS_SEJOUR_TYPE,
+      nuitsMin: 2,
+    });
+  });
+
+  it('ne propose jamais une plage entière : chaque jour a son propre départ', () => {
+    const mois = construireMois(2027, 2, plages, { aujourdHui: '2026-12-04' });
+    const departs = new Set(
+      mois.jours
+        .filter((j) => j.plageLibre)
+        .map(
+          (j) =>
+            sejourPreselectionne(
+              j.iso,
+              plageEtendue(j.iso, j.plageLibre, plages, { nuitsMin }),
+              { nuitsMin },
+            )?.depart,
+        ),
+    );
+    expect(departs.size).toBeGreaterThan(20);
   });
 });
 

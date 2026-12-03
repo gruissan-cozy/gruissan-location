@@ -8,8 +8,9 @@
  *
  * RÈGLE : un clic sur un jour libre propose un séjour type de
  * `NUITS_SEJOUR_TYPE` nuits à partir de ce jour, borné
- *   - vers le haut par la fin de la plage libre (on ne propose jamais une nuit
- *     occupée) ;
+ *   - vers le haut par la fin de la plage libre RÉELLE (on ne propose jamais
+ *     une nuit occupée) — voir `plageEtendue`, qui repousse la plage au-delà du
+ *     mois affiché avant de la borner ;
  *   - vers le bas par les nuits minimum de la saison du jour d'arrivée
  *     (`content/tarifs.json`, règle déjà appliquée par `src/lib/pricing.ts`).
  * Si la plage libre restante est plus courte que le minimum de la saison, la
@@ -95,6 +96,60 @@ export function nuitsMinDepuisSaisons(
   };
 }
 
+/** Nuits visées du séjour type, toujours ≥ 1. */
+function nuitsViseesDe(valeur: unknown): number {
+  return Math.max(1, Math.floor(Number(valeur ?? NUITS_SEJOUR_TYPE) || 0));
+}
+
+/**
+ * Plage libre RÉELLE entourant `jour`, à partir de la plage bornée au mois
+ * affiché.
+ *
+ * POURQUOI : `construireMois` (src/lib/calendrier.ts) découpe `plageLibre` aux
+ * jours du mois rendu. Une plage qui s'arrête au 31 janvier alors que février
+ * est libre faisait proposer 2 nuits le 30 janvier (le minimum tout juste
+ * atteint) et UNE seule nuit le 31 — exactement ce que la présélection devait
+ * éviter. On repousse donc `fin` tant que le lendemain est libre dans
+ * `plagesOccupees`, jusqu'à couvrir le séjour type (nuits visées ou minimum de
+ * la saison du jour d'arrivée), et jamais au-delà.
+ *
+ * `plagesOccupees` est la MÊME source que le calendrier (séjours +
+ * `calendar_blocks`, voir `plagesOccupees`) : aucune disponibilité n'est
+ * inventée ici. Un jour « partiel » n'est pas « libre » : l'extension s'arrête
+ * dessus, comme la grille qui n'en fait pas un lien.
+ *
+ * Retourne la plage inchangée si elle est déjà assez longue, `null` si elle est
+ * absente.
+ */
+export function plageEtendue(
+  jour: string,
+  plage: PlageNuits | null | undefined,
+  plagesOccupees: ReadonlyArray<Plage>,
+  options: OptionsPreselection = {},
+): PlageNuits | null {
+  if (!plage) return null;
+  if (!estDateIsoValide(jour) || !estDateIsoValide(plage.debut) || !estDateIsoValide(plage.fin)) {
+    return plage;
+  }
+  if (plage.fin < plage.debut || jour < plage.debut || jour > plage.fin) return plage;
+
+  // Dernière nuit qui aurait un intérêt pour un séjour type : au-delà, le
+  // séjour est déjà plein et étendre ne changerait rien.
+  const utiles = Math.max(
+    nuitsViseesDe(options.nuitsVisees),
+    Math.max(1, Math.floor(Number(options.nuitsMin?.(jour) ?? 1) || 0)),
+  );
+  const borne = ajouterJours(jour, utiles - 1);
+
+  let fin = plage.fin;
+  while (fin < borne) {
+    const suivant = ajouterJours(fin, 1);
+    if (etatDuJour(suivant, plagesOccupees) !== 'libre') break;
+    fin = suivant;
+  }
+  return { debut: plage.debut, fin };
+}
+
 /**
  * Séjour proposé pour un clic sur `jour`, à l'intérieur de la plage libre
  * `plage` (bornes incluses).
@@ -118,7 +173,7 @@ export function sejourPreselectionne(
   const disponibles = nightsBetween(jour, ajouterJours(plage.fin, 1));
   if (disponibles < 1) return null;
 
-  const visees = Math.max(1, Math.floor(Number(options.nuitsVisees ?? NUITS_SEJOUR_TYPE) || 0));
+  const visees = nuitsViseesDe(options.nuitsVisees);
   const minimum = Math.max(1, Math.floor(Number(options.nuitsMin?.(jour) ?? 1) || 0));
   const nuits = Math.min(Math.max(visees, minimum), disponibles);
 
