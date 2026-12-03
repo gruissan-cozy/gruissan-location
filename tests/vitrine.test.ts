@@ -190,15 +190,22 @@ describe('Layout.astro — réassurance mobile et données structurées', () => 
     expect(layout, 'aucun numéro en dur').not.toMatch(/\+33\s?\d/);
   });
 
-  it('tire le priceRange des tarifs publiés, jamais du symbole « €€ »', () => {
-    expect(layout).toContain('fourchettePrixNuit(tarifsData.saisons)');
-    expect(layout).toContain('priceRange,');
-    // « €€ » ne subsiste que comme repli quand aucune saison n'est chiffrée.
-    expect(layout.match(/'€€'/g)?.length ?? 0).toBe(1);
+  it('délègue les données structurées à src/lib/donnees-structurees.ts', () => {
+    expect(layout).toContain('grapheJsonLd({');
+    expect(layout).toContain('saisons: tarifsData.saisons');
+    expect(layout).toContain('inclus: tarifsData.inclus');
+    expect(layout).toContain('horaires: accesData.horaires');
+    expect(layout).toContain('jsonLd(donneesStructurees)');
+    // Le symbole « €€ », le prix et les équipements ne sont plus dans le gabarit.
+    expect(layout, 'le symbole « €€ » est encore là').not.toContain('€€');
+    expect(layout, 'le prix reste écrit en dur').not.toContain('priceRange');
+    expect(layout, 'les équipements sont encore recopiés').not.toContain("'Wi-Fi'");
   });
 
-  it('omet le téléphone des données structurées tant qu’il est vide', () => {
-    expect(layout).toContain('...(site.telephone ? { telephone: site.telephone } : {})');
+  it('n’émet le téléphone que lorsqu’il est renseigné', () => {
+    const lib = lire('src/lib/donnees-structurees.ts');
+    expect(lib).toContain('const telephone = site.telephone?.trim();');
+    expect(lib).toContain('...(telephone ? { telephone } : {})');
   });
 
   it('garde la mention d’enregistrement mairie dans le pied de page', () => {

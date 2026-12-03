@@ -2,14 +2,17 @@
 import '../styles/global.css';
 import site from '../../content/site.json';
 import tarifsData from '../../content/tarifs.json';
-import { LANGUAGES, langNames, t, seo } from '../i18n';
+import accesData from '../../content/acces.json';
+import galerieData from '../../content/galerie.json';
+import { LANGUAGES, langNames, t } from '../i18n';
 import type { Lang } from '../i18n';
 import { libelleNumero, lienWhatsApp, numeroAppel, peutAppeler, peutUtiliserWhatsApp } from '../lib/contact';
-import { fourchettePrixNuit } from '../lib/contenu';
 import { htmlEnregistrement } from '../lib/enregistrement';
 import { adresseContact, cheminPage } from '../lib/legal';
 import { jsonLd } from '../lib/confiance';
-import { adresseCanonique, alternativesLangues, descriptionPage, titrePage } from '../lib/seo';
+import { grapheJsonLd } from '../lib/donnees-structurees';
+import { imageOptimisee } from '../lib/images';
+import { ORIGINE_SITE, alternativesLangues, partagePage } from '../lib/seo';
 
 interface Props {
   lang?: Lang;
@@ -59,26 +62,35 @@ const montrerContactMobile = (montrerAppel && Boolean(appelLien)) || (montrerWha
 const libelleAppel = tr['contact.appelAccessible'].replace('{0}', telephoneAffiche);
 const libelleWhatsApp = tr['contact.whatsappAccessible'].replace('{0}', telephoneAffiche);
 
-// Fourchette de prix à la nuit publiée dans content/tarifs.json : elle remplace
-// le « €€ » symbolique des données structurées, qui n'apprend rien à Google.
-const fourchettePrix = fourchettePrixNuit(tarifsData.saisons);
-const priceRange = fourchettePrix ? `€${fourchettePrix.min}–€${fourchettePrix.max}` : '€€';
-
-// --- SEO ---
-// Le canonical, og:url et les hreflang suivent la page réellement servie, pas
-// l'accueil : sans cela chaque sous-page se déclarait comme la racine.
-const siteUrl = 'https://gruissan-cozy.github.io';
+// --- SEO et partage social ---
+// Le canonical, og:url, les hreflang, le titre, la description et l'aperçu
+// suivent la page réellement servie ET sa langue : sans cela chaque sous-page
+// se déclarait comme l'accueil et partageait son aperçu.
 const cheminCourant = Astro.url.pathname;
-const pageUrl = adresseCanonique(cheminCourant, siteUrl);
 const translations = alternativesLangues(cheminCourant);
-// Aperçu social : une image MATRICIELLE 1200×630. Un SVG est refusé par
-// Facebook, X, LinkedIn et WhatsApp : aucun aperçu ne s'affichait. La page,
-// elle, affiche une photographie du logement (voir Vitrine.astro).
-const ogImage = `${siteUrl}/gruissan-location/images/og-cover.jpg`;
-// `site.nom` contient déjà la ville (« … — Gruissan ») : ne pas la répéter.
-const ogImageAlt = site.nom;
-const metaTitle = titrePage(title, seo[lang].title);
-const metaDesc = descriptionPage(description, seo[lang].description);
+const partage = partagePage(cheminCourant, lang, title, description);
+const metaTitle = partage.titre;
+const metaDesc = partage.description;
+const pageUrl = partage.url;
+
+// --- Données structurées schema.org ---
+// Tout vient de content/*.json : prix réels des saisons, équipements inclus,
+// horaires d'arrivée, photographies publiées. Aucune note agrégée ici — elle
+// n'apparaît que dans le balisage des avis, et seulement pour des avis réels.
+const photosStructurees = (galerieData.photos ?? [])
+  .map((photo) => photo.src)
+  .filter((src): src is string => Boolean(src) && imageOptimisee(src) !== null);
+const donneesStructurees = grapheJsonLd({
+  chemin: cheminCourant,
+  lang,
+  titre: metaTitle,
+  description: metaDesc,
+  site,
+  saisons: tarifsData.saisons,
+  inclus: tarifsData.inclus,
+  photos: photosStructurees,
+  horaires: accesData.horaires,
+});
 ---
 
 <!doctype html>
@@ -90,27 +102,40 @@ const metaDesc = descriptionPage(description, seo[lang].description);
     <meta name="description" content={metaDesc} />
     <link rel="canonical" href={pageUrl} />
     {translations.map((lien) => (
-      <link rel="alternate" hreflang={lien.hreflang} href={`${siteUrl}${lien.href}`} />
+      <link rel="alternate" hreflang={lien.hreflang} href={`${ORIGINE_SITE}${lien.href}`} />
     ))}
     <link rel="icon" type="image/svg+xml" href="/gruissan-location/favicon.svg" />
-    <!-- Open Graph -->
+    <!-- Open Graph : titre, description, adresse, locale et aperçu propres à la
+         page et à sa langue (voir partagePage). Les autres langues sont
+         annoncées en og:locale:alternate quand la page existe dans les quatre. -->
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content={seo[lang].ogLocale} />
+    <meta property="og:locale" content={partage.locale} />
+    {partage.localesAlternees.map((locale) => (
+      <meta property="og:locale:alternate" content={locale} />
+    ))}
     <meta property="og:site_name" content="Gruissan Cozy" />
     <meta property="og:title" content={metaTitle} />
     <meta property="og:description" content={metaDesc} />
     <meta property="og:url" content={pageUrl} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={ogImageAlt} />
+    {partage.image && (
+      <Fragment>
+        <meta property="og:image" content={partage.image} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content={String(partage.imageLargeur)} />
+        <meta property="og:image:height" content={String(partage.imageHauteur)} />
+        <meta property="og:image:alt" content={partage.imageAlt} />
+      </Fragment>
+    )}
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={metaTitle} />
     <meta name="twitter:description" content={metaDesc} />
-    <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content={ogImageAlt} />
+    {partage.image && (
+      <Fragment>
+        <meta name="twitter:image" content={partage.image} />
+        <meta name="twitter:image:alt" content={partage.imageAlt} />
+      </Fragment>
+    )}
     <!-- Police auto-hébergée (public/fonts/, @font-face dans global.css) :
          aucun preconnect ni feuille de style tiers, plus aucun appel à un
          serveur de polices externe. Seul le sous-ensemble latin est préchargé :
@@ -137,42 +162,12 @@ const metaDesc = descriptionPage(description, seo[lang].description);
       />
     )}
     <slot name="head" />
-    <!-- Données structurées schema.org (résultats enrichis Google) -->
-    <!-- `jsonLd()` échappe `<` en `\u003c` : une valeur de contenu ne peut pas
+    <!-- Données structurées schema.org (résultats enrichis Google) : graphe
+         `LodgingBusiness` + `VacationRental` + `WebPage`, construit depuis
+         content/*.json par src/lib/donnees-structurees.ts.
+         `jsonLd()` échappe `<` en `\u003c` : une valeur de contenu ne peut pas
          fermer la balise `<script>` et injecter du HTML (A03). -->
-    <script type="application/ld+json" set:html={jsonLd({
-      '@context': 'https://schema.org',
-      '@type': 'LodgingBusiness',
-      name: 'Gruissan Cozy',
-      description: seo.fr.description,
-      url: 'https://gruissan-cozy.github.io/gruissan-location/',
-      ...(site.telephone ? { telephone: site.telephone } : {}),
-      ...(emailContact ? { email: emailContact } : {}),
-      image: ogImage,
-      priceRange,
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: site.adresse_ligne,
-        postalCode: site.code_postal,
-        addressLocality: site.ville,
-        addressRegion: site.region,
-        addressCountry: 'FR',
-      },
-      geo: {
-        '@type': 'GeoCoordinates',
-        latitude: site.latitude,
-        longitude: site.longitude,
-      },
-      numberOfRooms: site.chambres,
-      occupancy: { '@type': 'QuantitativeValue', maxValue: site.capacite },
-      amenityFeature: [
-        'Wi-Fi', 'Parking', 'Climatisation', 'Terrasse', 'Lave-linge', 'Plage à proximité',
-      ].map((name) => ({ '@type': 'LocationFeatureSpecification', name, value: true })),
-      potentialAction: {
-        '@type': 'ReserveAction',
-        target: 'https://gruissan-cozy.github.io/gruissan-location/#contact',
-      },
-    })} />
+    <script type="application/ld+json" set:html={jsonLd(donneesStructurees)} />
   </head>
   <body class="bg-white text-ink-900 font-sans antialiased">
     <!-- Header minimaliste (variante C) -->
