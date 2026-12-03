@@ -94,6 +94,25 @@ describe('Vitrine.astro — calendrier au chargement', () => {
     expect(vitrine).toContain('if (ancre) url.hash');
     expect(vitrine).toContain('rendre(slugCourant, false)');
   });
+
+  it('présélectionne un séjour plausible au clic, jamais toute la plage libre', () => {
+    // Défaut mesuré en production : les 31 jours de décembre pointaient vers la
+    // même demande de 31 nuits. La présélection passe par la logique testée de
+    // src/lib/sejour-preselection.ts, côté serveur ET côté client.
+    expect(vitrine.match(/sejourPreselectionne\(/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(vitrine).toContain('nuitsMinDepuisSaisons(');
+    expect(vitrine).not.toMatch(/arrivee=\$\{plage\.debut\}&depart=\$\{plage\.fin\}/);
+  });
+
+  it('ne lit aucune troisième source de disponibilités', () => {
+    // Source de vérité unique (docs/roadmap/2026-11-reservation-disponibilites.md) :
+    // sejours + calendar_blocks, via src/lib/disponibilites.ts. La table
+    // `availability` (mensuelle) ne doit pas revenir dans le calendrier.
+    expect(vitrine).not.toMatch(/from\(\s*['"]availability['"]\s*\)/);
+    // Le repli JSON reste lu par src/lib/disponibilites.ts, jamais importé ici.
+    expect(vitrine).not.toMatch(/import\s+\w+\s+from\s+['"][^'"]*disponibilites\.json['"]/);
+    expect(vitrine).toContain('chargerDisponibilites(');
+  });
 });
 
 describe('Vitrine.astro — chaînes visibles', () => {

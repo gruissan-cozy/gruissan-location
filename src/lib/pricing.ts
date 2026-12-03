@@ -266,7 +266,12 @@ export interface DevisInput {
   saisons: Saison[];
   packs?: PackSelection[];
   caution?: number;
-  taxeSejourParNuitPersonne?: number;
+  /**
+   * Taux par nuit et par personne. `null` explicite = taux volontairement
+   * absent (montant non calculable, jamais remplacé par 0 €) ; omis = lu dans
+   * `content/tarifs.json`.
+   */
+  taxeSejourParNuitPersonne?: number | null;
   /**
    * Plafond « catégorie la plus basse » par nuit et par personne (non classé).
    * Omis → lu dans `content/tarifs.json` ; `null` explicite → aucun plafond.

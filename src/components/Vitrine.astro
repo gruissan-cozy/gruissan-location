@@ -24,6 +24,14 @@ import {
 } from '../lib/calendrier';
 import { adresseContact } from '../lib/legal';
 import { libelleTarif, prixDepartNuit } from '../lib/contenu';
+import { configDevis, devisInstantane } from '../lib/devis-site';
+import {
+  premierSejourLibre,
+  sejourPreselectionne,
+  nuitsMinDepuisSaisons,
+} from '../lib/sejour-preselection';
+import { booking as bt } from '../i18n/booking';
+import { devis as devisTr } from '../i18n/devis';
 import { lienCarteOsm, urlCarteOsm } from '../lib/carte';
 import { chargerDisponibilites } from '../lib/disponibilites';
 import {
@@ -67,6 +75,8 @@ interface Props { lang: Lang }
 const { lang } = Astro.props as Props;
 const tr = t[lang];
 const calTr = calendrierTr[lang];
+const b = bt[lang];
+const dv = devisTr[lang];
 const supabaseConfigured = isSupabaseConfigured;
 const supabaseUrl = supabaseConfigured ? String(import.meta.env.PUBLIC_SUPABASE_URL) : '';
 const supabaseKey = supabaseConfigured ? String(import.meta.env.PUBLIC_SUPABASE_ANON_KEY) : '';
@@ -192,6 +202,27 @@ const moisOptions = listeMois(slugParDefaut, 12);
 const semaines = grilleSemaines(moisAnalyse.annee, moisAnalyse.mois, 1);
 const joursParIso = new Map(moisCourant.jours.map((j) => [j.iso, j]));
 
+// --- Devis instantané (refonte, volet 3) -------------------------------------
+// Les entrées de prix viennent de `configDevis` (src/lib/devis-site.ts), la
+// MÊME construction que /reserver : les deux pages ne peuvent plus annoncer
+// deux montants pour les mêmes dates. Le calcul reste `src/lib/pricing.ts`.
+const devisCfg = configDevis(tarifsData, site.capacite, lang);
+// Nuits minimum par saison : règle déjà appliquée par pricing.ts, réutilisée
+// ici pour ne jamais proposer un séjour plus court que le minimum en vigueur.
+const nuitsMin = nuitsMinDepuisSaisons(tarifsData.saisons);
+// Dates par défaut : premier jour libre (source unique de disponibilités) et
+// séjour type. Aucune date n'est écrite en dur.
+const sejourDefaut = premierSejourLibre(plages, aujourdHui, { nuitsMin });
+const adultesDefaut = Math.max(1, Math.min(2, Math.max(1, Number(site.capacite) || 1)));
+const devisDefaut = sejourDefaut
+  ? devisInstantane(devisCfg, {
+      arrivee: sejourDefaut.arrivee,
+      depart: sejourDefaut.depart,
+      adultes: adultesDefaut,
+    })
+  : null;
+const fmtPrix = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' });
+
 function libelleMois(slug: string): string {
   const p = parseMois(slug);
   return p ? `${MOIS_PAR_LANGUE[lang][p.mois - 1]} ${p.annee}` : slug;
@@ -229,26 +260,36 @@ const legendes = [
   { classe: 'bg-amber-300 ring-amber-400', libelle: calTr['calendrier.legende.partiel'] },
 ];
 
-/** Nom du mois + état du jour, ou action « choisir cette plage » (lu par les lecteurs d'écran). */
+/** Séjour proposé par un clic sur un jour libre (borné par la plage et la saison). */
+function sejourDuJour(j: JourCalendrier) {
+  return j.plageLibre ? sejourPreselectionne(j.iso, j.plageLibre, { nuitsMin }) : null;
+}
+
+/** Nom du mois + état du jour, ou action « choisir ce séjour » (lecteurs d'écran). */
 function texteAccessible(j: JourCalendrier): string {
   const date = dateAffichee(j.iso, lang);
-  if (j.plageLibre) {
-    return `${date} · ${calTr['calendrier.choisirAccessible']
-      .replace('{debut}', dateAffichee(j.plageLibre.debut, lang))
-      .replace('{fin}', dateAffichee(j.plageLibre.fin, lang))}`;
+  const sejour = sejourDuJour(j);
+  if (sejour) {
+    return `${date} · ${calTr['calendrier.choisirSejourAccessible']
+      .replace('{nuits}', String(sejour.nuits))
+      .replace('{debut}', dateAffichee(sejour.arrivee, lang))
+      .replace('{depart}', dateAffichee(sejour.depart, lang))}`;
   }
   const etat = j.passe ? `${libelleEtat[j.etat]} · ${calTr['calendrier.jour.passe']}` : libelleEtat[j.etat];
   return `${date} · ${etat}`;
 }
 
-/** Lien vers /reserver pré-rempli avec une plage libre. */
-function lienReserver(plage: { debut: string; fin: string }): string {
-  const base = lang === 'fr' ? '/gruissan-location/reserver/' : `/gruissan-location/${lang}/reserver/`;
-  return `${base}?arrivee=${plage.debut}&depart=${plage.fin}`;
+const baseReserver =
+  lang === 'fr' ? '/gruissan-location/reserver/' : `/gruissan-location/${lang}/reserver/`;
+
+/** Lien vers /reserver pré-rempli avec un séjour plausible issu du jour cliqué. */
+function lienReserver(jour: JourCalendrier): string {
+  const sejour = sejourDuJour(jour);
+  if (!sejour) return baseReserver;
+  return `${baseReserver}?arrivee=${sejour.arrivee}&depart=${sejour.depart}`;
 }
 
-const lienReserverSansDate =
-  lang === 'fr' ? '/gruissan-location/reserver/' : `/gruissan-location/${lang}/reserver/`;
+const lienReserverSansDate = baseReserver;
 
 const noteCalendrier =
   source === 'supabase' ? calTr['calendrier.note'] : calTr['calendrier.noteRepli'];
@@ -265,6 +306,9 @@ const cfgCalendrier = {
   plages,
   reserverBase: lienReserverSansDate,
   nomsMois: MOIS_PAR_LANGUE[lang],
+  // Nuits minimum par saison : le script client présélectionne les mêmes dates
+  // que le rendu serveur (aucune divergence après une bascule de mois).
+  saisons: tarifsData.saisons.map((s) => ({ id: s.id, nuits_min: s.nuits_min })),
   t: {
     precedent: calTr['calendrier.precedent'],
     suivant: calTr['calendrier.suivant'],
@@ -274,7 +318,26 @@ const cfgCalendrier = {
     etatOccupe: calTr['calendrier.jour.occupe'],
     etatPartiel: calTr['calendrier.jour.partiel'],
     etatPasse: calTr['calendrier.jour.passe'],
-    choisir: calTr['calendrier.choisirAccessible'],
+    choisir: calTr['calendrier.choisirSejourAccessible'],
+  },
+};
+
+// --- Configuration du bandeau de devis (mêmes entrées que /reserver) --------
+const cfgDevis = {
+  lang,
+  config: devisCfg,
+  capacite: Math.max(1, Number(site.capacite) || 1),
+  reserverBase: baseReserver,
+  s: {
+    perNight: b['booking.perNight'],
+    nights: b['booking.nights'],
+    taxeSejour: b['booking.taxeSejour'],
+    minNights: b['booking.minNights'],
+    capacityError: b['booking.capacityError'],
+    invalide: dv['devis.invalide'],
+    seasonHaute: b['booking.season.haute'],
+    seasonMoyenne: b['booking.season.moyenne'],
+    seasonBasse: b['booking.season.basse'],
   },
 };
 ---
@@ -351,6 +414,102 @@ const cfgCalendrier = {
         )}
       </div>
     </div>
+
+    <!-- Devis instantané : dates + voyageurs → prix, sans changer de page.
+         Refonte volet 3 : l'audit relevait qu'il fallait ouvrir le calendrier
+         PUIS une page de formulaire pour voir un montant. Le prix est chiffré
+         par src/lib/devis-site.ts, la même construction que /reserver. -->
+    <form
+      id="devis-form"
+      class="max-w-6xl mx-auto mt-12 bg-white rounded-3xl border border-ink-100 shadow-[0_8px_24px_rgba(26,31,54,0.08)] p-6 md:p-8"
+      aria-label={dv['devis.aria.formulaire']}
+    >
+      <div class="grid gap-5 lg:grid-cols-[1fr_1fr_auto_auto_auto] lg:items-end">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5" for="devis-arrivee">
+            {b['booking.checkin']}
+          </label>
+          <input
+            id="devis-arrivee"
+            name="arrivee"
+            type="date"
+            min={aujourdHui}
+            value={sejourDefaut?.arrivee ?? ''}
+            class="w-full rounded-xl border border-ink-200 px-4 py-2.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5" for="devis-depart">
+            {b['booking.checkout']}
+          </label>
+          <input
+            id="devis-depart"
+            name="depart"
+            type="date"
+            min={sejourDefaut?.arrivee ?? aujourdHui}
+            value={sejourDefaut?.depart ?? ''}
+            class="w-full rounded-xl border border-ink-200 px-4 py-2.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5" for="devis-adultes">
+            {b['booking.adults']}
+          </label>
+          <select
+            id="devis-adultes"
+            name="adultes"
+            class="w-full rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+          >
+            {Array.from({ length: Math.max(1, Number(site.capacite) || 1) }, (_, i) => i + 1).map((n) => (
+              <option value={n} selected={n === adultesDefaut}>{n}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5" for="devis-mineurs">
+            {b['booking.minors']}
+          </label>
+          <select
+            id="devis-mineurs"
+            name="mineurs"
+            class="w-full rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+          >
+            {Array.from({ length: Math.max(1, Number(site.capacite) || 1) + 1 }, (_, i) => i).map((n) => (
+              <option value={n} selected={n === 0}>{n}</option>
+            ))}
+          </select>
+        </div>
+        <div class="lg:text-right">
+          <p class="text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5">{b['booking.total']}</p>
+          <p data-devis-total class="text-3xl font-bold text-mint-600 tabular-nums">
+            {devisDefaut ? fmtPrix.format(devisDefaut.total) : '—'}
+          </p>
+          <p data-devis-nuits class="text-xs text-ink-400 tabular-nums">
+            {devisDefaut ? `${devisDefaut.nights} ${b['booking.nights']}` : ''}
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <p data-devis-detail class="text-sm text-ink-500" role="status" aria-live="polite">
+          {devisDefaut
+            ? `${b['booking.taxeSejour']} ${fmtPrix.format(devisDefaut.taxeSejour)} · ${b['booking.perNight']} ${fmtPrix.format(devisDefaut.stay / Math.max(1, devisDefaut.nights))}`
+            : b['booking.pickDates']}
+        </p>
+        <a
+          data-devis-cta
+          href={
+            sejourDefaut
+              ? `${baseReserver}?arrivee=${sejourDefaut.arrivee}&depart=${sejourDefaut.depart}`
+              : baseReserver
+          }
+          class="bg-mint-500 hover:bg-mint-600 text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]"
+        >
+          {dv['devis.cta']}
+        </a>
+      </div>
+      <p class="mt-2 text-xs text-ink-400">{dv['devis.mention']}</p>
+    </form>
   </section>
 
   <!-- Récit d'accueil : qui loue, comment se passe l'échange, et où se situe la maison -->
@@ -775,7 +934,7 @@ const cfgCalendrier = {
                     return (
                       <td class="p-0">
                         {j.plageLibre ? (
-                          <a href={lienReserver(j.plageLibre)} class={classe}>
+                          <a href={lienReserver(j)} class={classe}>
                             <span aria-hidden="true">{j.jour}</span>
                             <span class="sr-only">{texteAccessible(j)}</span>
                           </a>
@@ -1234,11 +1393,122 @@ const cfgCalendrier = {
     })();
   </script>
 
+  <script type="application/json" id="devis-cfg" set:html={JSON.stringify(cfgDevis).replace(/</g, '\\u003c')}></script>
+
+  <script>
+    import { devisInstantane } from '../lib/devis-site';
+    import type { ConfigDevis } from '../lib/devis-site';
+    import type { SaisonId } from '../lib/pricing';
+
+    interface DevisCfg {
+      lang: string;
+      config: ConfigDevis;
+      capacite: number;
+      reserverBase: string;
+      s: Record<string, string>;
+    }
+
+    (() => {
+      const el = document.getElementById('devis-cfg');
+      const cfg = JSON.parse(el?.textContent ?? '{}') as DevisCfg;
+      const form = document.getElementById('devis-form') as HTMLFormElement | null;
+      if (!form) return;
+
+      const arrivee = document.getElementById('devis-arrivee') as HTMLInputElement | null;
+      const depart = document.getElementById('devis-depart') as HTMLInputElement | null;
+      const adultes = document.getElementById('devis-adultes') as HTMLSelectElement | null;
+      const mineurs = document.getElementById('devis-mineurs') as HTMLSelectElement | null;
+      const champTotal = document.querySelector<HTMLElement>('[data-devis-total]');
+      const champNuits = document.querySelector<HTMLElement>('[data-devis-nuits]');
+      const champDetail = document.querySelector<HTMLElement>('[data-devis-detail]');
+      const cta = document.querySelector<HTMLAnchorElement>('[data-devis-cta]');
+      if (!arrivee || !depart) return;
+      const champArrivee: HTMLInputElement = arrivee;
+      const champDepart: HTMLInputElement = depart;
+
+      const money = new Intl.NumberFormat(cfg.lang, { style: 'currency', currency: 'EUR' });
+      const saisons: Record<SaisonId, string> = {
+        haute: cfg.s.seasonHaute,
+        moyenne: cfg.s.seasonMoyenne,
+        basse: cfg.s.seasonBasse,
+      };
+
+      function lienReserver(a: string, d: string): string {
+        return a && d ? `${cfg.reserverBase}?arrivee=${a}&depart=${d}` : cfg.reserverBase;
+      }
+
+      /**
+       * Recalcule le prix à chaque changement : mêmes entrées et même fonction
+       * que /reserver (`devisInstantane`), donc même montant sur les deux pages.
+       */
+      function maj(): void {
+        const a = champArrivee.value;
+        const nbAdultes = Math.max(1, Number(adultes?.value) || 1);
+        const nbMineurs = Math.max(0, Number(mineurs?.value) || 0);
+
+        // Le départ ne peut pas précéder l'arrivée : le sélecteur de date est
+        // borné, comme sur /reserver. On relit la valeur APRÈS l'ajustement,
+        // sinon on chiffrerait une plage que le champ n'affiche plus.
+        if (a) {
+          champDepart.min = a;
+          if (champDepart.value && champDepart.value <= a) champDepart.value = '';
+        }
+        const d = champDepart.value;
+
+        const devis = a && d
+          ? devisInstantane(cfg.config, {
+              arrivee: a,
+              depart: d,
+              adultes: nbAdultes,
+              mineurs: nbMineurs,
+            })
+          : null;
+
+        if (cta) cta.href = lienReserver(a, d);
+
+        if (!devis) {
+          if (champTotal) champTotal.textContent = '—';
+          if (champNuits) champNuits.textContent = '';
+          if (champDetail) {
+            champDetail.textContent =
+              nbAdultes + nbMineurs > cfg.capacite
+                ? cfg.s.capacityError.replace('{n}', String(cfg.capacite))
+                : cfg.s.invalide;
+          }
+          return;
+        }
+
+        if (champTotal) champTotal.textContent = money.format(devis.total);
+        if (champNuits) champNuits.textContent = `${devis.nights} ${cfg.s.nights}`;
+        if (champDetail) {
+          champDetail.textContent = devis.tooShort
+            ? cfg.s.minNights
+                .replace(
+                  '{saison}',
+                  saisons[devis.saisonForte.id as SaisonId] ?? devis.saisonForte.periode,
+                )
+                .replace('{n}', String(devis.saisonForte.nuits_min))
+            : `${cfg.s.taxeSejour} ${money.format(devis.taxeSejour)} · ${cfg.s.perNight} ${money.format(
+                devis.stay / Math.max(1, devis.nights),
+              )}`;
+        }
+      }
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      for (const champ of [champArrivee, champDepart, adultes, mineurs]) {
+        champ?.addEventListener('change', maj);
+      }
+      maj();
+    })();
+  </script>
+
   <script type="application/json" id="calendrier-cfg" set:html={JSON.stringify(cfgCalendrier).replace(/</g, '\\u003c')}></script>
 
   <script>
 import { ajouterMois, construireMois, grilleSemaines, parseMois } from '../lib/calendrier';
 import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
+import { nuitsMinDepuisSaisons, sejourPreselectionne } from '../lib/sejour-preselection';
+import type { Saison } from '../lib/pricing';
 
     interface CalendrierCfg {
       lang: string;
@@ -1248,6 +1518,7 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
       plages: Plage[];
       reserverBase: string;
       nomsMois: string[];
+      saisons: Array<Pick<Saison, 'id' | 'nuits_min'>>;
       t: Record<string, string>;
     }
 
@@ -1256,7 +1527,11 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
       const cfgScript = document.getElementById('calendrier-cfg');
       const cfgCalendrier = JSON.parse(cfgScript?.textContent ?? '{}') as CalendrierCfg;
 
-      const { lang, aujourdHui, slugDefaut, plages, nomsMois, reserverBase, t } = cfgCalendrier;
+      const { lang, aujourdHui, slugDefaut, plages, nomsMois, reserverBase, saisons, t } = cfgCalendrier;
+
+      // Mêmes nuits minimum que le rendu serveur : la présélection ne peut pas
+      // changer après une bascule de mois côté client.
+      const nuitsMin = nuitsMinDepuisSaisons(saisons ?? []);
 
       const corps = document.querySelector<HTMLElement>('[data-cal-corps]');
       const titre = document.querySelector<HTMLElement>('[data-cal-titre]');
@@ -1288,15 +1563,25 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         partiel: 'bg-amber-50/60 text-amber-800',
       };
 
-      const lienReserver = (plage: Plage) =>
-        `${reserverBase}?arrivee=${plage.debut}&depart=${plage.fin}`;
+      /** Séjour proposé par un clic sur un jour libre (borné plage + saison). */
+      const sejourDuJour = (j: JourCalendrier) =>
+        j.plageLibre ? sejourPreselectionne(j.iso, j.plageLibre, { nuitsMin }) : null;
+
+      /** Lien /reserver pré-rempli : un séjour plausible, jamais la plage entière. */
+      const lienReserver = (j: JourCalendrier) => {
+        const sejour = sejourDuJour(j);
+        if (!sejour) return reserverBase;
+        return `${reserverBase}?arrivee=${sejour.arrivee}&depart=${sejour.depart}`;
+      };
 
       function texteAccessible(j: JourCalendrier): string {
         const date = dateLongue(j.iso);
-        if (j.plageLibre) {
+        const sejour = sejourDuJour(j);
+        if (sejour) {
           const action = t.choisir
-            .replace('{debut}', dateLongue(j.plageLibre.debut))
-            .replace('{fin}', dateLongue(j.plageLibre.fin));
+            .replace('{nuits}', String(sejour.nuits))
+            .replace('{debut}', dateLongue(sejour.arrivee))
+            .replace('{depart}', dateLongue(sejour.depart));
           return `${date} · ${action}`;
         }
         const libelle = { libre: t.etatLibre, occupe: t.etatOccupe, partiel: t.etatPartiel }[
@@ -1323,7 +1608,7 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         accessible.textContent = texteAccessible(j);
         if (j.plageLibre) {
           const a = document.createElement('a');
-          a.href = lienReserver(j.plageLibre);
+          a.href = lienReserver(j);
           a.className = classe;
           a.append(chiffre, accessible);
           td.append(a);
