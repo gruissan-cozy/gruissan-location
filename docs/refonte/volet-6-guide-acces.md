@@ -52,8 +52,9 @@ Aucune distance n'est saisie à la main. Deux sources, toutes deux vérifiables 
 Recalcul (sans clé d'API, service public OSRM, données ODbL) :
 
 ```bash
-# origine : coordonnées de content/site.json ; destination : coordonnées du transport
-curl -s "https://router.project-osrm.org/route/v1/driving/3.0886,43.1076;3.0051,43.1905?overview=false&steps=false"
+# origine : coordonnées de content/site.json (Résidence Les Régates, 160 place de la Bonance)
+# destination : coordonnées du transport
+curl -s "https://router.project-osrm.org/route/v1/driving/3.1017,43.10959;3.0051,43.1905?overview=false&steps=false"
 ```
 
 Arrondi à 100 m et à la minute, sans trafic. `content/acces.json → mesure` garde
