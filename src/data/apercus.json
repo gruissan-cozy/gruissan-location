@@ -1,0 +1,29 @@
+{
+  "commentaire": "Fichier généré par scripts/build-images.mjs — ne pas modifier à la main. Relancer « npm run images:build » après tout ajout de photo.",
+  "apercus": {
+    "accueil": {
+      "url": "/gruissan-location/images/apercus/og-accueil.jpg",
+      "largeur": 1200,
+      "hauteur": 630,
+      "source": "/gruissan-location/images/galerie/01-sejour.jpg"
+    },
+    "guide": {
+      "url": "/gruissan-location/images/apercus/og-guide.jpg",
+      "largeur": 1200,
+      "hauteur": 630,
+      "source": "/gruissan-location/images/galerie/06-vue-ensemble.jpg"
+    },
+    "reserver": {
+      "url": "/gruissan-location/images/apercus/og-reserver.jpg",
+      "largeur": 1200,
+      "hauteur": 630,
+      "source": "/gruissan-location/images/galerie/05-cuisine.jpg"
+    },
+    "acces": {
+      "url": "/gruissan-location/images/apercus/og-acces.jpg",
+      "largeur": 1200,
+      "hauteur": 630,
+      "source": "/gruissan-location/images/galerie/04-mezzanine.jpg"
+    }
+  }
+}

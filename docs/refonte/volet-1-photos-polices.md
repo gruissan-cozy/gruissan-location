@@ -72,5 +72,7 @@ explicitement. `tests/legal.test.ts` interdit le retour d'un hôte `fonts.*`.
 
 - Photos salle de bain / terrasse / extérieur : le pipeline les prendra dès
   qu'elles seront déposées et déclarées, sans changement de code.
-- `og-cover.jpg` (aperçu social) reste un JPEG statique 1200 × 630 : à
-  régénérer depuis une photo réelle du séjour.
+- ~~`og-cover.jpg` (aperçu social) reste un JPEG statique 1200 × 630 : à
+  régénérer depuis une photo réelle du séjour.~~ Fait au volet 5 : le pipeline
+  produit un aperçu 1200 × 630 par page, recadré dans une photographie réelle
+  (`public/images/apercus/`, voir [`volet-5-seo.md`](./volet-5-seo.md)).

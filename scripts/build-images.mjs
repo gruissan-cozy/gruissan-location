@@ -43,7 +43,9 @@ export const FORMATS = [
 const BASE_URL = '/gruissan-location/images';
 const DOSSIER_GALERIE = join(ROOT, 'public/images/galerie');
 const DOSSIER_SORTIE = join(ROOT, 'public/images/optimisees');
+const DOSSIER_APERCUS = join(ROOT, 'public/images/apercus');
 const FICHIER_MANIFESTE = join(ROOT, 'src/data/manifeste-images.json');
+const FICHIER_APERCUS = join(ROOT, 'src/data/apercus.json');
 
 /** Clé du héros dans le manifeste (ce n'est pas une photo de la galerie). */
 export const CLE_HERO = 'hero';
@@ -60,6 +62,28 @@ export const HERO = {
   source: '01-sejour.jpg',
   ratio: 4 / 5,
 };
+
+/**
+ * Aperçus sociaux (`og:image`) : une image par page, dans le format 1.91:1
+ * attendu par Facebook, X, LinkedIn et WhatsApp.
+ *
+ * Le layout n'avait qu'une seule image, servie sur toutes les pages : un lien
+ * partagé vers le guide ou le formulaire de réservation s'affichait avec la
+ * photographie du séjour, sans rapport avec la page. Chaque aperçu est un
+ * recadrage paysage d'une photographie RÉELLE du logement — aucune image
+ * d'illustration n'est fabriquée. La clé est celle que `src/lib/seo.ts` associe
+ * à une section du site (`accueil` par défaut).
+ */
+export const APERCUS = {
+  accueil: { source: '01-sejour.jpg', sujet: 'le séjour' },
+  guide: { source: '06-vue-ensemble.jpg', sujet: "la vue d'ensemble du duplex" },
+  reserver: { source: '05-cuisine.jpg', sujet: 'la cuisine ouverte' },
+  acces: { source: '04-mezzanine.jpg', sujet: 'la mezzanine' },
+};
+
+/** Dimensions d'un aperçu social : le ratio 1.91:1 recommandé par Open Graph. */
+export const LARGEUR_APERCU = 1200;
+export const HAUTEUR_APERCU = 630;
 
 /** Nom de fichier d'une variante : `<slug>-<largeur>.<format>`. */
 export function nomVariante(slug, largeur, format) {
@@ -210,6 +234,60 @@ export async function ecrireManifeste(manifeste, racine = ROOT) {
   return manifeste;
 }
 
+/** Nom du fichier d'aperçu d'une page : `og-<clé>.jpg`. */
+export function nomApercu(cle) {
+  return `og-${cle}.jpg`;
+}
+
+/**
+ * Produit les aperçus sociaux et renvoie leur entrée de données.
+ *
+ * Un aperçu est un recadrage centré en 1200×630 d'une photographie de la
+ * galerie, ré-encodé en JPEG progressif : les réseaux sociaux n'acceptent ni
+ * AVIF, ni WebP, ni SVG. Le fichier n'est réécrit que si sa source a changé.
+ */
+export async function construireApercus({ force = false, racine = ROOT } = {}) {
+  const apercus = {};
+  await mkdir(DOSSIER_APERCUS.replace(ROOT, racine), { recursive: true });
+
+  for (const [cle, definition] of Object.entries(APERCUS)) {
+    const source = join(DOSSIER_GALERIE.replace(ROOT, racine), definition.source);
+    if (!existsSync(source)) {
+      console.warn(`  ! photo absente du disque, aperçu ignoré : ${definition.source}`);
+      continue;
+    }
+    const nom = nomApercu(cle);
+    const sortie = join(DOSSIER_APERCUS.replace(ROOT, racine), nom);
+    if (force || !(await varianteAJour(sortie, source))) {
+      await sharp(source)
+        .rotate()
+        .resize({ width: LARGEUR_APERCU, height: HAUTEUR_APERCU, fit: 'cover', position: 'centre' })
+        .jpeg({ quality: 72, progressive: true, mozjpeg: true })
+        .toFile(sortie);
+    }
+    apercus[cle] = {
+      url: `${BASE_URL}/apercus/${nom}`,
+      largeur: LARGEUR_APERCU,
+      hauteur: HAUTEUR_APERCU,
+      source: `${BASE_URL}/galerie/${definition.source}`,
+    };
+  }
+
+  return {
+    commentaire:
+      'Fichier généré par scripts/build-images.mjs — ne pas modifier à la main. Relancer « npm run images:build » après tout ajout de photo.',
+    apercus,
+  };
+}
+
+/** Écrit `src/data/apercus.json` et renvoie son contenu. */
+export async function ecrireApercus(apercus, racine = ROOT) {
+  const fichier = FICHIER_APERCUS.replace(ROOT, racine);
+  await mkdir(dirname(fichier), { recursive: true });
+  await writeFile(fichier, `${JSON.stringify(apercus, null, 2)}\n`, 'utf8');
+  return apercus;
+}
+
 /** Poids lus sur disque, pour le rapport de fin de script. */
 async function poids(urls, racine = ROOT) {
   let total = 0;
@@ -230,6 +308,13 @@ async function principal() {
   const manifeste = await ecrireManifeste(await construireManifeste({ force }));
   const entrees = Object.values(manifeste.images);
   console.log(`  ${entrees.length} photos, ${entrees.reduce((n, e) => n + e.variantes.length, 0)} variantes`);
+
+  const { apercus } = await ecrireApercus(await construireApercus({ force }));
+  console.log(
+    `  ${Object.keys(apercus).length} aperçu(s) social(aux) ${LARGEUR_APERCU}×${HAUTEUR_APERCU} : ${Object.keys(
+      apercus,
+    ).join(', ')}`,
+  );
 
   // Rapport : poids de la plus grande variante par photo, avant / après.
   let totalSource = 0;

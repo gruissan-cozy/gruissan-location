@@ -14,6 +14,7 @@
  */
 
 import manifesteBrut from '../data/manifeste-images.json';
+import apercusBrut from '../data/apercus.json';
 
 /** Une largeur générée, dans les deux formats. */
 export interface VarianteImage {
@@ -158,4 +159,37 @@ export function photosPubliees<T extends { src: string }>(
     });
   }
   return resultat;
+}
+
+/**
+ * Aperçu social (`og:image`) : une image matricielle 1200×630 par page.
+ *
+ * Les réseaux sociaux refusent l'AVIF, le WebP et le SVG : l'aperçu est un JPEG
+ * produit par `scripts/build-images.mjs`, recadré dans une photographie réelle
+ * du logement. Le manifeste `src/data/apercus.json` fait foi — une page dont la
+ * clé n'y figure pas n'affiche aucun aperçu plutôt qu'une image cassée.
+ */
+export interface ApercuSocial {
+  url: string;
+  largeur: number;
+  hauteur: number;
+  /** Photographie d'origine, conservée pour la traçabilité. */
+  source?: string;
+}
+
+/** Aperçus produits par le pipeline, indexés par clé de page (`accueil`, `guide`…). */
+export const APERCUS_SOCIAUX: Record<string, ApercuSocial> =
+  (apercusBrut as { apercus?: Record<string, ApercuSocial> }).apercus ?? {};
+
+/** Clé de repli : l'aperçu de l'accueil sert les pages sans photographie propre. */
+export const CLE_APERCU_DEFAUT = 'accueil';
+
+/** Aperçu d'une clé de page, ou `null` quand le pipeline ne l'a pas produit. */
+export function apercuSocial(
+  cle: string | undefined,
+  apercus: Record<string, ApercuSocial> = APERCUS_SOCIAUX,
+): ApercuSocial | null {
+  if (!cle) return null;
+  const apercu = apercus[cle];
+  return apercu?.url ? apercu : null;
 }
