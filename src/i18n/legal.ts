@@ -90,6 +90,8 @@ export const legalT: Record<Lang, Record<string, string>> = {
       'GitHub Pages : hébergement des pages publiques du site.',
     'confidentialite.destinataires.formsubmit':
       "FormSubmit : acheminement par email des messages envoyés depuis les formulaires de contact et de réservation du site.",
+    'confidentialite.destinataires.carte':
+      "OpenStreetMap : affichage de la carte d'emplacement, chargée uniquement lorsque le visiteur atteint cette section ; aucune donnée de formulaire ne lui est transmise.",
     'confidentialite.destinataires.autorites':
       "Les données peuvent être communiquées aux autorités administratives ou judiciaires lorsque la loi l'exige.",
     'confidentialite.transferts.titre': "Transferts hors de l'Union européenne",
@@ -215,6 +217,8 @@ export const legalT: Record<Lang, Record<string, string>> = {
     'confidentialite.destinataires.hebergeur': 'GitHub Pages: hosting of the public pages of the website.',
     'confidentialite.destinataires.formsubmit':
       'FormSubmit: email delivery of the messages sent from the contact and booking forms on the site.',
+    'confidentialite.destinataires.carte':
+      'OpenStreetMap: display of the location map, loaded only when the visitor reaches that section; no form data is transmitted to it.',
     'confidentialite.destinataires.autorites':
       'Data may be disclosed to administrative or judicial authorities where required by law.',
     'confidentialite.transferts.titre': 'Transfers outside the European Union',
@@ -341,6 +345,8 @@ export const legalT: Record<Lang, Record<string, string>> = {
     'confidentialite.destinataires.hebergeur': 'GitHub Pages: alojamiento de las páginas públicas del sitio.',
     'confidentialite.destinataires.formsubmit':
       'FormSubmit: envío por correo electrónico de los mensajes enviados desde los formularios de contacto y de reserva del sitio.',
+    'confidentialite.destinataires.carte':
+      'OpenStreetMap: visualización del mapa de ubicación, cargado únicamente cuando el visitante llega a esa sección; no se le transmite ningún dato de formulario.',
     'confidentialite.destinataires.autorites':
       'Los datos pueden comunicarse a las autoridades administrativas o judiciales cuando la ley lo exija.',
     'confidentialite.transferts.titre': 'Transferencias fuera de la Unión Europea',
@@ -466,6 +472,8 @@ export const legalT: Record<Lang, Record<string, string>> = {
     'confidentialite.destinataires.hebergeur': 'GitHub Pages: Hosting der öffentlichen Seiten der Website.',
     'confidentialite.destinataires.formsubmit':
       'FormSubmit: E-Mail-Versand der über die Kontakt- und Buchungsformulare der Website gesendeten Nachrichten.',
+    'confidentialite.destinataires.carte':
+      'OpenStreetMap: Anzeige der Lagekarte, die erst geladen wird, wenn der Besucher diesen Abschnitt erreicht; es werden keine Formulardaten übermittelt.',
     'confidentialite.destinataires.autorites':
       'Daten können an Verwaltungs- oder Justizbehörden übermittelt werden, wenn dies gesetzlich vorgeschrieben ist.',
     'confidentialite.transferts.titre': 'Übermittlungen außerhalb der Europäischen Union',
