@@ -186,7 +186,12 @@ describe('layout de la page — la prop title est optionnelle', () => {
   });
 
   it('l’accueil garde le titre SEO de la langue (repli du layout)', () => {
-    expect(lire('src/components/Vitrine.astro')).toMatch(/<Layout lang=\{lang\}>/);
+    // L'appel au layout peut s'étaler sur plusieurs lignes (préchargement de
+    // l'image LCP) : on lit la balise ouvrante, pas sa mise en forme.
+    const ouverture = lire('src/components/Vitrine.astro').match(/<Layout[\s\S]*?>/);
+    expect(ouverture, 'appel <Layout> introuvable dans Vitrine.astro').not.toBeNull();
+    expect(ouverture![0]).toContain('lang={lang}');
+    expect(ouverture![0], 'l’accueil ne doit pas imposer de titre').not.toMatch(/\btitle=/);
   });
 
   it('chaque page fournit sa propre description, pas celle de l’accueil', () => {

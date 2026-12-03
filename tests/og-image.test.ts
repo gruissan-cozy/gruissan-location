@@ -87,7 +87,11 @@ describe('Layout.astro — métadonnées Open Graph', () => {
     expect(layout).toContain('property="og:image:alt"');
   });
 
-  it('garde le SVG pour le rendu de la page', () => {
-    expect(lire('src/components/Vitrine.astro')).toContain('/images/hero.svg');
+  it('ne sert plus l’illustration SVG de substitution', () => {
+    // Le héros est désormais une photographie du logement, avec ses variantes
+    // AVIF/WebP : l'aperçu social et l'image de la page ne peuvent plus
+    // s'appuyer sur le SVG (refusé par les réseaux, et sans lien avec le bien).
+    expect(lire('src/components/Vitrine.astro')).not.toContain('hero.svg');
+    expect(lire('src/components/Vitrine.astro')).toContain('image/avif');
   });
 });

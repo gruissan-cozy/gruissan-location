@@ -38,6 +38,17 @@ import {
   type Photo,
 } from '../lib/contact';
 import {
+  CLE_HERO,
+  TAILLES_GALERIE,
+  TAILLES_HERO,
+  TAILLES_VISIONNEUSE,
+  dimensions,
+  imageOptimisee,
+  photosPubliees,
+  srcset,
+  urlSource,
+} from '../lib/images';
+import {
   MOIS_PAR_LANGUE,
   afficherSectionAvis,
   avisVisibles,
@@ -80,12 +91,34 @@ const montrerContactDirect = (montrerAppel && Boolean(appelLien)) || (montrerWha
 const formulaireContactUtilisable = Boolean(emailContact) || supabaseConfigured;
 
 // --- Galerie : photos regroupées par pièce (content/galerie.json reste le seul maître) ---
-const galerieGroupes = chargerGalerie(galerieData);
 const photosPlates: Photo[] = galerieData.photos ?? [];
+// Variantes AVIF/WebP produites par scripts/build-images.mjs. Une photo absente
+// du manifeste n'est pas publiée : sans variantes elle repartirait en pleine
+// résolution, sans dimensions, ce que ce volet de la refonte corrige.
+const photosPublieesListe = photosPubliees(photosPlates);
+const galerieGroupes = chargerGalerie({ ...galerieData, photos: photosPublieesListe });
+const variantesParSrc = new Map(photosPublieesListe.map((photo) => [photo.src, photo]));
 // Ordre d'affichage de la visionneuse : les photos dans l'ordre du fichier,
 // en ignorant les entrées sans image (jamais de case vide dans le plein écran).
-const photosVisionneuse = photosPlates.filter((p) => Boolean(p?.src));
+const photosVisionneuse = photosPublieesListe;
 const nombrePhotos = photosVisionneuse.length;
+// Version allégée passée au script client (`define:vars` sérialise son argument :
+// y glisser le manifeste entier alourdirait la page sans rien apporter).
+const photosVisionneuseVue = photosVisionneuse.map((photo) => ({
+  src: urlSource(photo.image, 'webp'),
+  srcsetWebp: photo.srcsetWebp,
+  srcsetAvif: photo.srcsetAvif,
+  largeur: photo.largeur,
+  hauteur: photo.hauteur,
+  alt: photo.alt,
+  categorie: photo.categorie,
+}));
+// Le héros est un recadrage 4:5 du séjour, décrit par le manifeste.
+const hero = imageOptimisee(CLE_HERO);
+const heroDimensions = dimensions(hero);
+const heroSrcsetAvif = srcset(hero, 'avif');
+const heroSrcsetWebp = srcset(hero, 'webp');
+const heroSrc = urlSource(hero, 'webp');
 // Titres de pièces traduits : la visionneuse affiche la pièce courante, donc
 // ils sont sérialisés ici (le contenu JSON reste la seule source d'édition).
 const titresPieces: Record<string, Record<string, string>> = {};
@@ -214,7 +247,10 @@ const cfgCalendrier = {
   },
 };
 ---
-<Layout lang={lang}>
+<Layout
+  lang={lang}
+  preloadImage={heroSrcsetAvif ? { srcset: heroSrcsetAvif, sizes: TAILLES_HERO } : null}
+>
   <!-- Hero frais (variante C) -->
   <section class="pt-28 pb-16 px-6">
     <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
@@ -252,7 +288,25 @@ const cfgCalendrier = {
       </div>
       <div class="relative">
         <div class="aspect-[4/5] rounded-[2rem] overflow-hidden shadow-[0_24px_60px_rgba(26,31,54,0.12)]">
-          <img src="/gruissan-location/images/hero.svg" class="w-full h-full object-cover" alt={tr['hero.imageAlt']} />
+          <!-- Photographie réelle de l'appartement (séjour), recadrée en 4:5 par
+               scripts/build-images.mjs. `fetchpriority="high"` : c'est l'image
+               LCP de la page, déjà préchargée par le layout. -->
+          <picture class="block w-full h-full">
+            <source type="image/avif" srcset={heroSrcsetAvif} sizes={TAILLES_HERO} />
+            <source type="image/webp" srcset={heroSrcsetWebp} sizes={TAILLES_HERO} />
+            <img
+              src={heroSrc}
+              srcset={heroSrcsetWebp}
+              sizes={TAILLES_HERO}
+              width={heroDimensions.largeur}
+              height={heroDimensions.hauteur}
+              alt={tr['hero.imageAlt']}
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+              class="w-full h-full object-cover"
+            />
+          </picture>
         </div>
         {montrerAvis && (
           <div class="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-[0_8px_24px_rgba(26,31,54,0.12)] p-4 flex items-center gap-3">
@@ -363,15 +417,28 @@ const cfgCalendrier = {
               {groupe.photos.map((photo) => {
                 const index = photosVisionneuse.findIndex((p) => p.src === photo.src);
                 const legende = legendePhoto(photo, lang);
+                const variante = variantesParSrc.get(photo.src);
+                const repli = variante ? urlSource(variante.image, 'webp') : '';
                 return (
                   <figure class="group relative rounded-3xl overflow-hidden aspect-[4/3] bg-sky-100 shadow-card hover:shadow-card-hover transition-shadow">
-                    <img
-                      src={photo.src}
-                      alt={legende}
-                      loading="lazy"
-                      data-photo-index={index >= 0 ? index : undefined}
-                      class="galerie-photo w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+                    {variante && (
+                      <picture class="block w-full h-full">
+                        <source type="image/avif" srcset={variante.srcsetAvif} sizes={TAILLES_GALERIE} />
+                        <source type="image/webp" srcset={variante.srcsetWebp} sizes={TAILLES_GALERIE} />
+                        <img
+                          src={repli}
+                          srcset={variante.srcsetWebp}
+                          sizes={TAILLES_GALERIE}
+                          width={variante.largeur}
+                          height={variante.hauteur}
+                          alt={legende}
+                          loading="lazy"
+                          decoding="async"
+                          data-photo-index={index >= 0 ? index : undefined}
+                          class="galerie-photo w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </picture>
+                    )}
                     <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-900/80 to-transparent p-5 pt-12">
                       <p class="text-sm text-white">{legende}</p>
                     </figcaption>
@@ -422,12 +489,23 @@ const cfgCalendrier = {
       </svg>
     </button>
     <figure class="relative max-w-5xl w-full flex flex-col items-center gap-4">
-      <img
-        data-visionneuse-image
-        src={photosVisionneuse[0]?.src ?? ''}
-        alt={photosVisionneuse[0] ? legendePhoto(photosVisionneuse[0], lang) : ''}
-        class="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain shadow-card-hover"
-      />
+      <!-- Le plein écran charge la même photo que la galerie : le navigateur
+           réutilise la variante déjà en cache quand la taille demandée est la
+           même. `rendre()` met à jour les deux `srcset` à chaque navigation. -->
+      <picture>
+        <source data-visionneuse-source type="image/avif" srcset={photosVisionneuse[0]?.srcsetAvif ?? ''} sizes={TAILLES_VISIONNEUSE} />
+        <img
+          data-visionneuse-image
+          src={photosVisionneuse[0] ? urlSource(photosVisionneuse[0].image, 'webp') : ''}
+          srcset={photosVisionneuse[0]?.srcsetWebp ?? ''}
+          sizes={TAILLES_VISIONNEUSE}
+          width={photosVisionneuse[0]?.largeur ?? 0}
+          height={photosVisionneuse[0]?.hauteur ?? 0}
+          alt={photosVisionneuse[0] ? legendePhoto(photosVisionneuse[0], lang) : ''}
+          decoding="async"
+          class="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain shadow-card-hover"
+        />
+      </picture>
       <figcaption class="text-center">
         <p class="text-ink-300 text-xs uppercase tracking-wider" data-visionneuse-categorie></p>
         <p class="mt-1 text-white" data-visionneuse-legende></p>
@@ -896,13 +974,14 @@ const cfgCalendrier = {
     </div>
   </section>
 
-  <script define:vars={{ photosVisionneuse, lang, titresPieces, visionneuseTr: visionneuseTraductions(lang) }}>
+  <script define:vars={{ photosVisionneuse: photosVisionneuseVue, lang, titresPieces, visionneuseTr: visionneuseTraductions(lang) }}>
     // Visionneuse plein écran : ouverture au clic, navigation clavier
     // (Échap pour fermer, flèches pour naviguer), focus conservé dans la boîte.
     (() => {
       const boite = document.getElementById('visionneuse');
       if (!boite || !photosVisionneuse.length) return;
       const image = boite.querySelector('[data-visionneuse-image]');
+      const sourceAvif = boite.querySelector('[data-visionneuse-source]');
       const legende = boite.querySelector('[data-visionneuse-legende]');
       const categorie = boite.querySelector('[data-visionneuse-categorie]');
       const compteur = boite.querySelector('[data-visionneuse-compteur]');
@@ -922,6 +1001,10 @@ const cfgCalendrier = {
         const photo = photosVisionneuse[index];
         if (!photo) return;
         image.src = photo.src;
+        image.srcset = photo.srcsetWebp;
+        if (sourceAvif) sourceAvif.srcset = photo.srcsetAvif;
+        image.width = photo.largeur;
+        image.height = photo.hauteur;
         image.alt = lireLegende(photo);
         legende.textContent = lireLegende(photo);
         categorie.textContent = titresPieces[photo.categorie]?.[lang] ?? '';

@@ -15,9 +15,15 @@ interface Props {
   title?: string;
   /** Description de la page ; sans elle, celle de la langue (accueil). */
   description?: string;
+  /**
+   * Image LCP de la page, préchargée avec ses variantes (`imagesrcset`).
+   * La vitrine la fournit pour sa photographie de héros ; les autres pages
+   * n'en ont pas (leur image LCP est un aperçu, pas un agrandissement).
+   */
+  preloadImage?: { srcset: string; sizes: string } | null;
 }
 
-const { lang = 'fr', title, description } = Astro.props as Props;
+const { lang = 'fr', title, description, preloadImage = null } = Astro.props as Props;
 const tr = t[lang];
 const year = new Date().getFullYear();
 const href = (l: Lang) => `/gruissan-location/${l === 'fr' ? '' : l + '/'}`;
@@ -51,9 +57,9 @@ const siteUrl = 'https://gruissan-cozy.github.io';
 const cheminCourant = Astro.url.pathname;
 const pageUrl = adresseCanonique(cheminCourant, siteUrl);
 const translations = alternativesLangues(cheminCourant);
-// Aperçu social : une image MATRICIELLE 1200×630. Un SVG (`hero.svg`) est
-// refusé par Facebook, X, LinkedIn et WhatsApp : aucun aperçu ne s'affichait.
-// Le hero reste en SVG dans la page (net à toutes les tailles, léger).
+// Aperçu social : une image MATRICIELLE 1200×630. Un SVG est refusé par
+// Facebook, X, LinkedIn et WhatsApp : aucun aperçu ne s'affichait. La page,
+// elle, affiche une photographie du logement (voir Vitrine.astro).
 const ogImage = `${siteUrl}/gruissan-location/images/og-cover.jpg`;
 // `site.nom` contient déjà la ville (« … — Gruissan ») : ne pas la répéter.
 const ogImageAlt = site.nom;
@@ -91,12 +97,31 @@ const metaDesc = descriptionPage(description, seo[lang].description);
     <meta name="twitter:description" content={metaDesc} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Police auto-hébergée (public/fonts/, @font-face dans global.css) :
+         aucun preconnect ni feuille de style tiers, plus aucun appel à un
+         serveur de polices externe. Seul le sous-ensemble latin est préchargé :
+         il couvre tout le texte visible. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="/gruissan-location/fonts/plus-jakarta-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
+    <!-- Image LCP : sans préchargement, le navigateur ne découvre la
+         photographie de héros qu'après le CSS. Les variantes AVIF sont visées
+         (premier `<source>` du `<picture>`) pour ne pas télécharger l'image
+         deux fois. -->
+    {preloadImage?.srcset && (
+      <link
+        rel="preload"
+        as="image"
+        type="image/avif"
+        imagesrcset={preloadImage.srcset}
+        imagesizes={preloadImage.sizes}
+        fetchpriority="high"
+      />
+    )}
     <slot name="head" />
     <!-- Données structurées schema.org (résultats enrichis Google) -->
     <!-- `jsonLd()` échappe `<` en `\u003c` : une valeur de contenu ne peut pas
