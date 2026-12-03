@@ -14,6 +14,7 @@ npm run dev         # serveur de développement (http://localhost:4321/gruissan-
 npm run check       # diagnostics LSP Astro/TypeScript — DOIT afficher 0 erreur
 npm test            # tests unitaires Vitest — DOIT être tout vert
 npm run verify      # LE GATE COMPLET : i18n → sécurité → LSP → tests → build
+npm run images:build # régénère les variantes AVIF/WebP après un ajout de photo
 ```
 
 **Règle d'or : `npm run verify` doit passer avant chaque push.** C'est
@@ -91,7 +92,9 @@ src/pages/              Pages (index, guide, reserver, admin/*)
 src/components/         Composants (Vitrine, Reservation)
 src/layouts/            Layouts (Layout vitrine, AdminLayout back office)
 src/lib/                Logique réutilisable (supabase, admin-runtime, pricing)
-scripts/                Outils du harnais (validate-i18n, security-check)
+scripts/                Outils du harnais (validate-i18n, security-check, build-images)
+src/data/               Manifeste généré des images optimisées (ne pas éditer)
+public/images/          Photos d'origine + variantes générées (optimisees/)
 tests/                  Tests unitaires Vitest
 migrations/             Schéma Supabase + politiques RLS
 .github/workflows/      CI (ci.yml) et déploiement (deploy.yml)
@@ -129,6 +132,12 @@ assemblent.
   branche. Ne pas le renommer.
 - **Le contenu admin est masqué par défaut dans le HTML.** Ne pas retirer les
   classes `hidden` initiales : c'est la défense en profondeur côté interface.
+- **Toute photo ajoutée passe par `npm run images:build`.** Le script
+  (`scripts/build-images.mjs`, `sharp`, open source) décline chaque photo de
+  `content/galerie.json` en AVIF et WebP aux largeurs 480/768/1200/1600, plus
+  un recadrage 4:5 pour le héros, et réécrit `src/data/manifeste-images.json`.
+  Sans lui, `tests/images.test.ts` échoue : une photo sans variante n'est pas
+  publiée (pas de JPEG de 300 Ko sur mobile).
 
 ---
 

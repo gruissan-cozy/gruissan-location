@@ -1,0 +1,233 @@
+{
+  "commentaire": "Fichier généré par scripts/build-images.mjs — ne pas modifier à la main. Relancer « npm run images:build » après tout ajout de photo.",
+  "genere_le": "2026-12-03",
+  "largeurs": [
+    480,
+    768,
+    1200,
+    1600
+  ],
+  "formats": [
+    {
+      "nom": "avif",
+      "type": "image/avif"
+    },
+    {
+      "nom": "webp",
+      "type": "image/webp"
+    }
+  ],
+  "images": {
+    "/gruissan-location/images/galerie/01-sejour.jpg": {
+      "source": "/gruissan-location/images/galerie/01-sejour.jpg",
+      "largeur": 1600,
+      "hauteur": 1200,
+      "variantes": [
+        {
+          "largeur": 480,
+          "hauteur": 360,
+          "avif": "/gruissan-location/images/optimisees/01-sejour-480.avif",
+          "webp": "/gruissan-location/images/optimisees/01-sejour-480.webp"
+        },
+        {
+          "largeur": 768,
+          "hauteur": 576,
+          "avif": "/gruissan-location/images/optimisees/01-sejour-768.avif",
+          "webp": "/gruissan-location/images/optimisees/01-sejour-768.webp"
+        },
+        {
+          "largeur": 1200,
+          "hauteur": 900,
+          "avif": "/gruissan-location/images/optimisees/01-sejour-1200.avif",
+          "webp": "/gruissan-location/images/optimisees/01-sejour-1200.webp"
+        },
+        {
+          "largeur": 1600,
+          "hauteur": 1200,
+          "avif": "/gruissan-location/images/optimisees/01-sejour-1600.avif",
+          "webp": "/gruissan-location/images/optimisees/01-sejour-1600.webp"
+        }
+      ]
+    },
+    "/gruissan-location/images/galerie/02-chambre-bas.jpg": {
+      "source": "/gruissan-location/images/galerie/02-chambre-bas.jpg",
+      "largeur": 1600,
+      "hauteur": 1200,
+      "variantes": [
+        {
+          "largeur": 480,
+          "hauteur": 360,
+          "avif": "/gruissan-location/images/optimisees/02-chambre-bas-480.avif",
+          "webp": "/gruissan-location/images/optimisees/02-chambre-bas-480.webp"
+        },
+        {
+          "largeur": 768,
+          "hauteur": 576,
+          "avif": "/gruissan-location/images/optimisees/02-chambre-bas-768.avif",
+          "webp": "/gruissan-location/images/optimisees/02-chambre-bas-768.webp"
+        },
+        {
+          "largeur": 1200,
+          "hauteur": 900,
+          "avif": "/gruissan-location/images/optimisees/02-chambre-bas-1200.avif",
+          "webp": "/gruissan-location/images/optimisees/02-chambre-bas-1200.webp"
+        },
+        {
+          "largeur": 1600,
+          "hauteur": 1200,
+          "avif": "/gruissan-location/images/optimisees/02-chambre-bas-1600.avif",
+          "webp": "/gruissan-location/images/optimisees/02-chambre-bas-1600.webp"
+        }
+      ]
+    },
+    "/gruissan-location/images/galerie/03-chambre-mezzanine.jpg": {
+      "source": "/gruissan-location/images/galerie/03-chambre-mezzanine.jpg",
+      "largeur": 1600,
+      "hauteur": 1200,
+      "variantes": [
+        {
+          "largeur": 480,
+          "hauteur": 360,
+          "avif": "/gruissan-location/images/optimisees/03-chambre-mezzanine-480.avif",
+          "webp": "/gruissan-location/images/optimisees/03-chambre-mezzanine-480.webp"
+        },
+        {
+          "largeur": 768,
+          "hauteur": 576,
+          "avif": "/gruissan-location/images/optimisees/03-chambre-mezzanine-768.avif",
+          "webp": "/gruissan-location/images/optimisees/03-chambre-mezzanine-768.webp"
+        },
+        {
+          "largeur": 1200,
+          "hauteur": 900,
+          "avif": "/gruissan-location/images/optimisees/03-chambre-mezzanine-1200.avif",
+          "webp": "/gruissan-location/images/optimisees/03-chambre-mezzanine-1200.webp"
+        },
+        {
+          "largeur": 1600,
+          "hauteur": 1200,
+          "avif": "/gruissan-location/images/optimisees/03-chambre-mezzanine-1600.avif",
+          "webp": "/gruissan-location/images/optimisees/03-chambre-mezzanine-1600.webp"
+        }
+      ]
+    },
+    "/gruissan-location/images/galerie/04-mezzanine.jpg": {
+      "source": "/gruissan-location/images/galerie/04-mezzanine.jpg",
+      "largeur": 1600,
+      "hauteur": 1200,
+      "variantes": [
+        {
+          "largeur": 480,
+          "hauteur": 360,
+          "avif": "/gruissan-location/images/optimisees/04-mezzanine-480.avif",
+          "webp": "/gruissan-location/images/optimisees/04-mezzanine-480.webp"
+        },
+        {
+          "largeur": 768,
+          "hauteur": 576,
+          "avif": "/gruissan-location/images/optimisees/04-mezzanine-768.avif",
+          "webp": "/gruissan-location/images/optimisees/04-mezzanine-768.webp"
+        },
+        {
+          "largeur": 1200,
+          "hauteur": 900,
+          "avif": "/gruissan-location/images/optimisees/04-mezzanine-1200.avif",
+          "webp": "/gruissan-location/images/optimisees/04-mezzanine-1200.webp"
+        },
+        {
+          "largeur": 1600,
+          "hauteur": 1200,
+          "avif": "/gruissan-location/images/optimisees/04-mezzanine-1600.avif",
+          "webp": "/gruissan-location/images/optimisees/04-mezzanine-1600.webp"
+        }
+      ]
+    },
+    "/gruissan-location/images/galerie/05-cuisine.jpg": {
+      "source": "/gruissan-location/images/galerie/05-cuisine.jpg",
+      "largeur": 1600,
+      "hauteur": 1200,
+      "variantes": [
+        {
+          "largeur": 480,
+          "hauteur": 360,
+          "avif": "/gruissan-location/images/optimisees/05-cuisine-480.avif",
+          "webp": "/gruissan-location/images/optimisees/05-cuisine-480.webp"
+        },
+        {
+          "largeur": 768,
+          "hauteur": 576,
+          "avif": "/gruissan-location/images/optimisees/05-cuisine-768.avif",
+          "webp": "/gruissan-location/images/optimisees/05-cuisine-768.webp"
+        },
+        {
+          "largeur": 1200,
+          "hauteur": 900,
+          "avif": "/gruissan-location/images/optimisees/05-cuisine-1200.avif",
+          "webp": "/gruissan-location/images/optimisees/05-cuisine-1200.webp"
+        },
+        {
+          "largeur": 1600,
+          "hauteur": 1200,
+          "avif": "/gruissan-location/images/optimisees/05-cuisine-1600.avif",
+          "webp": "/gruissan-location/images/optimisees/05-cuisine-1600.webp"
+        }
+      ]
+    },
+    "/gruissan-location/images/galerie/06-vue-ensemble.jpg": {
+      "source": "/gruissan-location/images/galerie/06-vue-ensemble.jpg",
+      "largeur": 1600,
+      "hauteur": 1200,
+      "variantes": [
+        {
+          "largeur": 480,
+          "hauteur": 360,
+          "avif": "/gruissan-location/images/optimisees/06-vue-ensemble-480.avif",
+          "webp": "/gruissan-location/images/optimisees/06-vue-ensemble-480.webp"
+        },
+        {
+          "largeur": 768,
+          "hauteur": 576,
+          "avif": "/gruissan-location/images/optimisees/06-vue-ensemble-768.avif",
+          "webp": "/gruissan-location/images/optimisees/06-vue-ensemble-768.webp"
+        },
+        {
+          "largeur": 1200,
+          "hauteur": 900,
+          "avif": "/gruissan-location/images/optimisees/06-vue-ensemble-1200.avif",
+          "webp": "/gruissan-location/images/optimisees/06-vue-ensemble-1200.webp"
+        },
+        {
+          "largeur": 1600,
+          "hauteur": 1200,
+          "avif": "/gruissan-location/images/optimisees/06-vue-ensemble-1600.avif",
+          "webp": "/gruissan-location/images/optimisees/06-vue-ensemble-1600.webp"
+        }
+      ]
+    },
+    "hero": {
+      "source": "/gruissan-location/images/galerie/01-sejour.jpg",
+      "largeur": 960,
+      "hauteur": 1200,
+      "variantes": [
+        {
+          "largeur": 480,
+          "hauteur": 600,
+          "avif": "/gruissan-location/images/optimisees/hero-01-sejour-480.avif",
+          "webp": "/gruissan-location/images/optimisees/hero-01-sejour-480.webp"
+        },
+        {
+          "largeur": 768,
+          "hauteur": 960,
+          "avif": "/gruissan-location/images/optimisees/hero-01-sejour-768.avif",
+          "webp": "/gruissan-location/images/optimisees/hero-01-sejour-768.webp"
+        },
+        {
+          "largeur": 960,
+          "hauteur": 1200,
+          "avif": "/gruissan-location/images/optimisees/hero-01-sejour-960.avif",
+          "webp": "/gruissan-location/images/optimisees/hero-01-sejour-960.webp"
+        }
+      ]
+    }
+  }
+}

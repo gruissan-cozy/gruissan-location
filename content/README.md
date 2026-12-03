@@ -35,7 +35,11 @@ de se construire normalement (aucune modification du code n'est nécessaire).
 Calendrier des disponibilités, mois par mois (à jour à la main).
 
 ## galerie/
-Déposez vos photos dans public/images/galerie/ puis listez-les dans galerie.json.
+Déposez vos photos dans public/images/galerie/ puis listez-les dans galerie.json,
+et lancez `npm run images:build` : le script fabrique les variantes AVIF et WebP
+(480/768/1200/1600 px) que le site sert sur mobile comme sur ordinateur, ainsi
+que le recadrage 4:5 de la photo de héros. Une photo non déclinée n'est pas
+publiée — c'est volontaire, pour ne jamais envoyer un JPEG de 300 Ko.
 
 Chaque photo appartient à une pièce déclarée dans `categories` (séjour, chambres,
 cuisine, salle-de-bain, terrasse, vue, exterieur). Une photo sans pièce reconnue
