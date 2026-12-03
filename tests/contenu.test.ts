@@ -4,6 +4,7 @@ import {
   fusionnerSectionsGuide,
   fusionnerTexte,
   libelleTarif,
+  prixDepartNuit,
   type SectionGuideBrute,
 } from '../src/lib/contenu';
 import { LANGUAGES } from '../src/i18n';
@@ -152,5 +153,32 @@ describe('content/tarifs.json multilingue', () => {
         expect(saison[champ].fr).toBe(saison[champ === 'periode_i18n' ? 'periode' : 'note']);
       }
     }
+  });
+});
+
+describe('prixDepartNuit — prix d’appel de la section « réserver en direct »', () => {
+  it('retient la plus basse des nuits minimales publiées', () => {
+    expect(prixDepartNuit(tarifs.saisons)).toBe(120);
+  });
+
+  it('ignore les valeurs absentes, nulles ou aberrantes', () => {
+    expect(
+      prixDepartNuit([
+        { prix_nuit_min: 240 },
+        { prix_nuit_min: null },
+        { prix_nuit_min: 0 },
+        { prix_nuit_min: -50 },
+        { prix_nuit_min: Number.NaN },
+        {},
+        { prix_nuit_min: 180 },
+      ]),
+    ).toBe(180);
+  });
+
+  it('ne fabrique aucun prix quand aucune saison n’en porte', () => {
+    expect(prixDepartNuit([])).toBeNull();
+    expect(prixDepartNuit(null)).toBeNull();
+    expect(prixDepartNuit(undefined)).toBeNull();
+    expect(prixDepartNuit([{ prix_semaine: 690 }])).toBeNull();
   });
 });

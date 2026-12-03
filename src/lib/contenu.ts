@@ -98,3 +98,29 @@ export function libelleTarif(source: TexteTraduit | string | null | undefined, l
   if (typeof source === 'string') return source;
   return valeur(source, lang) || valeur(source, 'fr');
 }
+
+/** Saison tarifaire réduite à ce dont dépend le prix d'appel. */
+export interface SaisonPrix {
+  prix_nuit_min?: number | null;
+  prix_semaine?: number | null;
+}
+
+/**
+ * Prix d'appel « à partir de X € la nuit » affiché sur l'accueil.
+ *
+ * C'est la plus basse des nuits minimales réellement publiées dans
+ * `content/tarifs.json` — jamais une moyenne, jamais un montant inventé. Le
+ * visiteur voit ainsi un ordre de grandeur avant d'ouvrir le calendrier,
+ * sans que l'accueil promette un prix qui n'existe dans aucune saison.
+ *
+ * `null` quand aucune saison ne porte de prix exploitable : l'appel à l'action
+ * s'affiche alors sans montant.
+ */
+export function prixDepartNuit(saisons: readonly SaisonPrix[] | null | undefined): number | null {
+  const prix = (saisons ?? [])
+    .map((saison) => saison?.prix_nuit_min)
+    .filter((valeurPrix): valeurPrix is number =>
+      typeof valeurPrix === 'number' && Number.isFinite(valeurPrix) && valeurPrix > 0,
+    );
+  return prix.length ? Math.min(...prix) : null;
+}
