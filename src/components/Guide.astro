@@ -3,8 +3,14 @@ import Layout from '../layouts/Layout.astro';
 import guideData from '../../content/guide.json';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import { guideT } from '../i18n/guide';
+import { accesT } from '../i18n/acces';
+import TableDistances from './acces/TableDistances.astro';
+import TableTransports from './acces/TableTransports.astro';
+import BlocPratique from './acces/BlocPratique.astro';
+import { ID_BLOCS_GUIDE } from '../lib/acces';
 import {
   fusionnerSectionsGuide,
+  sectionsPubliees,
   type SectionGuideAffichee,
   type SectionGuideBrute,
 } from '../lib/contenu';
@@ -13,6 +19,17 @@ import type { Lang } from '../i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props as Props;
 const tr = guideT[lang];
+const atr = accesT[lang];
+
+// Blocs pratiques rendus sous les sections éditoriales : distances mesurées,
+// gares et aéroports, arrivée et départ. Ils ne passent pas par Supabase (ce ne
+// sont pas des textes libres) et restent donc identiques dans les 4 langues.
+const [ID_DISTANCES, ID_TRANSPORTS, ID_PRATIQUE] = ID_BLOCS_GUIDE;
+const blocs = [
+  { id: ID_DISTANCES, libelle: atr['acces.distances.titre'], icone: '🏖️' },
+  { id: ID_TRANSPORTS, libelle: atr['acces.transports.titre'], icone: '🚆' },
+  { id: ID_PRATIQUE, libelle: atr['acces.pratique.titre'], icone: '🔑' },
+];
 
 // --- Source des sections : Supabase si configuré, sinon content/guide.json ---
 // Le JSON statique sert de repli **par langue** : en production la colonne
@@ -47,8 +64,12 @@ if (isSupabaseConfigured) {
   }
 }
 
+// Catalogue publié : les sections de content/guide.json absentes du back office
+// sont ajoutées, les slugs retirés (`retirees`) sont écartés.
+const catalogue = sectionsPubliees(lignes, statiques, guideData.retirees ?? []);
+
 // Titres et corps résolus une fois pour toutes dans la langue de la page.
-const sections: SectionGuideAffichee[] = fusionnerSectionsGuide(lignes, statiques, lang).sort(
+const sections: SectionGuideAffichee[] = fusionnerSectionsGuide(catalogue, statiques, lang).sort(
   (a, b) => a.ordre - b.ordre,
 );
 ---
@@ -102,6 +123,17 @@ const sections: SectionGuideAffichee[] = fusionnerSectionsGuide(lignes, statique
           </a>
         </li>
       ))}
+      {blocs.map((bloc) => (
+        <li>
+          <a
+            href={`#${bloc.id}`}
+            class="flex items-center gap-3 bg-white rounded-xl px-4 py-3 border border-ink-200 shadow-card hover:shadow-card-hover transition-shadow text-ink-800 font-medium"
+          >
+            <span aria-hidden="true" class="text-lg">{bloc.icone}</span>
+            {bloc.libelle}
+          </a>
+        </li>
+      ))}
     </ol>
   </nav>
 
@@ -132,6 +164,44 @@ const sections: SectionGuideAffichee[] = fusionnerSectionsGuide(lignes, statique
       </div>
     </section>
   ))}
+
+  <!-- Blocs pratiques : distances mesurées, transports, arrivée et départ.
+       Ils ne passent pas par Supabase et s'affichent donc dans les 4 langues. -->
+  <section id={ID_DISTANCES} class="guide-section scroll-mt-20 py-12 sm:py-14 bg-white">
+    <div class="max-w-4xl mx-auto px-4">
+      <div class="flex items-center gap-4 mb-5">
+        <span aria-hidden="true" class="shrink-0 w-12 h-12 rounded-2xl bg-ink-50 flex items-center justify-center text-2xl">🏖️</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900">
+          {atr['acces.distances.titre']}
+        </h2>
+      </div>
+      <TableDistances lang={lang} />
+    </div>
+  </section>
+
+  <section id={ID_TRANSPORTS} class="guide-section scroll-mt-20 py-12 sm:py-14 bg-ink-50">
+    <div class="max-w-4xl mx-auto px-4">
+      <div class="flex items-center gap-4 mb-5">
+        <span aria-hidden="true" class="shrink-0 w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-2xl">🚆</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900">
+          {atr['acces.transports.titre']}
+        </h2>
+      </div>
+      <TableTransports lang={lang} />
+    </div>
+  </section>
+
+  <section id={ID_PRATIQUE} class="guide-section scroll-mt-20 py-12 sm:py-14 bg-white">
+    <div class="max-w-4xl mx-auto px-4">
+      <div class="flex items-center gap-4 mb-5">
+        <span aria-hidden="true" class="shrink-0 w-12 h-12 rounded-2xl bg-ink-50 flex items-center justify-center text-2xl">🔑</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900">
+          {atr['acces.pratique.titre']}
+        </h2>
+      </div>
+      <BlocPratique lang={lang} compact={true} />
+    </div>
+  </section>
 
   <!-- Mentions -->
   <div class="guide-mentions bg-white border-t border-ink-200">

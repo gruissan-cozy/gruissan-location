@@ -1,0 +1,130 @@
+{
+  "$note_edition": "Contenu de la page « Accès & arrivée » et des blocs pratiques du guide. Deux natures de données cohabitent : (1) les textes libres `residence.acces`, `voiture.etapes` et `sans_voiture`, éditables par le propriétaire dans les 4 langues ; (2) les itinéraires mesurés du tableau `transports`, qui ne sont PAS saisis à la main — ils viennent d'un calcul d'itinéraire OpenStreetMap/OSRM (commande et méthode dans docs/refonte/volet-6-guide-acces.md). Toute nouvelle liaison doit être mesurée de la même façon : une distance estimée à vue n'a pas sa place ici. Les horaires d'arrivée et de départ vivent dans `horaires` : c'est la seule source, la page Accès, le guide et la FAQ la lisent. Le ménage et la caution ne sont pas dupliqués : ils restent dans content/tarifs.json (option `menage`, clé `caution`).",
+  "residence": {
+    "acces": {
+      "fr": "<p>La résidence <strong>Les Régates</strong> se trouve à Gruissan Plage, à quelques minutes à pied de la plage du Grazel. Les véhicules entrent par le parking de la résidence ; une place est incluse dans la location.</p><p><em>À compléter par l'hôte avant l'arrivée : bâtiment, étage, code d'entrée, emplacement de la place de parking et boîte à clés.</em></p>",
+      "en": "<p>The <strong>Les Régates</strong> residence is in Gruissan Plage, a few minutes' walk from Grazel beach. Cars enter through the residence car park; one space is included in the rental.</p><p><em>To be completed by the host before arrival: building, floor, door code, parking space location and key box.</em></p>",
+      "es": "<p>La residencia <strong>Les Régates</strong> está en Gruissan Plage, a pocos minutos a pie de la playa del Grazel. Los vehículos entran por el aparcamiento de la residencia; una plaza está incluida en el alquiler.</p><p><em>Por completar por el anfitrión antes de la llegada: edificio, piso, código de entrada, ubicación de la plaza de aparcamiento y caja de llaves.</em></p>",
+      "de": "<p>Die Wohnanlage <strong>Les Régates</strong> liegt in Gruissan Plage, wenige Gehminuten vom Strand Le Grazel entfernt. Fahrzeuge fahren über den Parkplatz der Wohnanlage ein; ein Stellplatz ist in der Miete enthalten.</p><p><em>Vom Gastgeber vor der Anreise zu ergänzen: Gebäude, Etage, Türcode, Lage des Stellplatzes und Schlüsselkasten.</em></p>"
+    }
+  },
+  "voiture": {
+    "etapes": {
+      "fr": "<ol><li>Autoroute <strong>A9</strong>, sortie <strong>Narbonne-Est (n° 37)</strong> en venant de Montpellier ou de Béziers, puis direction Gruissan et les plages (environ 14 km).</li><li>La sortie <strong>Narbonne-Sud (n° 38)</strong> convient aussi : suivre ensuite la signalisation « Gruissan ».</li><li>À Gruissan Plage, suivre « Les Régates » puis le parking de la résidence (voir plus bas).</li></ol>",
+      "en": "<ol><li>Motorway <strong>A9</strong>, exit <strong>Narbonne-Est (no. 37)</strong> coming from Montpellier or Béziers, then follow signs for Gruissan and the beaches (about 14 km).</li><li>Exit <strong>Narbonne-Sud (no. 38)</strong> works too: then follow the “Gruissan” signs.</li><li>In Gruissan Plage, follow “Les Régates”, then the residence car park (see below).</li></ol>",
+      "es": "<ol><li>Autopista <strong>A9</strong>, salida <strong>Narbonne-Est (n.º 37)</strong> viniendo de Montpellier o Béziers, luego dirección Gruissan y las playas (unos 14 km).</li><li>La salida <strong>Narbonne-Sud (n.º 38)</strong> también sirve: después, seguir la señalización « Gruissan ».</li><li>En Gruissan Plage, seguir « Les Régates » y luego el aparcamiento de la residencia (ver más abajo).</li></ol>",
+      "de": "<ol><li>Autobahn <strong>A9</strong>, Ausfahrt <strong>Narbonne-Est (Nr. 37)</strong> aus Richtung Montpellier oder Béziers, dann Richtung Gruissan und die Strände (rund 14 km).</li><li>Die Ausfahrt <strong>Narbonne-Sud (Nr. 38)</strong> ist ebenfalls geeignet: danach der Beschilderung „Gruissan“ folgen.</li><li>In Gruissan Plage der Beschilderung „Les Régates“ und dann dem Parkplatz der Wohnanlage folgen (siehe unten).</li></ol>"
+    },
+    "sans_voiture": {
+      "fr": "<p>En train, les deux gares utiles sont <strong>Narbonne</strong> (TGV et TER) et <strong>Béziers</strong>. Depuis Narbonne, la ligne 12 du réseau <strong>Citibus</strong> du Grand Narbonne dessert Gruissan ; les horaires et les arrêts sont publiés sur citibus.fr.</p><p>En avion, l'aéroport <strong>Béziers Cap d'Agde</strong> est le plus proche, devant <strong>Montpellier-Méditerranée</strong>. Les deux nécessitent ensuite une voiture de location, un train ou une correspondance par Narbonne.</p>",
+      "en": "<p>By train, the two useful stations are <strong>Narbonne</strong> (TGV and regional trains) and <strong>Béziers</strong>. From Narbonne, line 12 of the Grand Narbonne <strong>Citibus</strong> network serves Gruissan; timetables and stops are published on citibus.fr.</p><p>By plane, <strong>Béziers Cap d'Agde</strong> airport is the closest, ahead of <strong>Montpellier-Méditerranée</strong>. Both require a hire car, a train or a connection through Narbonne afterwards.</p>",
+      "es": "<p>En tren, las dos estaciones útiles son <strong>Narbona</strong> (TGV y regionales) y <strong>Béziers</strong>. Desde Narbona, la línea 12 de la red <strong>Citibus</strong> del Grand Narbonne llega a Gruissan; los horarios y las paradas se publican en citibus.fr.</p><p>En avión, el aeropuerto <strong>Béziers Cap d'Agde</strong> es el más cercano, por delante de <strong>Montpellier-Méditerranée</strong>. Ambos requieren después un coche de alquiler, un tren o un enlace por Narbona.</p>",
+      "de": "<p>Mit dem Zug sind die beiden nutzbaren Bahnhöfe <strong>Narbonne</strong> (TGV und Regionalzüge) und <strong>Béziers</strong>. Von Narbonne aus bedient die Linie 12 des <strong>Citibus</strong>-Netzes im Grand Narbonne Gruissan; Fahrpläne und Haltestellen stehen auf citibus.fr.</p><p>Mit dem Flugzeug ist der Flughafen <strong>Béziers Cap d'Agde</strong> der nächste, vor <strong>Montpellier-Méditerranée</strong>. Von beiden aus braucht es anschließend einen Mietwagen, einen Zug oder eine Verbindung über Narbonne.</p>"
+    },
+    "depuis_echangeur_m": 14000,
+    "$note_distance": "Distance échangeur Narbonne-Est → Gruissan Plage (14 km), reprise de la documentation locale de l'office de tourisme (gruissan-mediterranee.com). C'est la seule distance du fichier qui ne vienne pas du calcul OSRM des transports : elle est déclarée ici pour qu'un test puisse refuser une distance écrite à la main dans un texte."
+  },
+  "transports": [
+    {
+      "id": "gare-narbonne",
+      "nom": {
+        "fr": "Gare de Narbonne",
+        "en": "Narbonne station",
+        "es": "Estación de Narbona",
+        "de": "Bahnhof Narbonne"
+      },
+      "detail": {
+        "fr": "TGV et TER ; correspondance vers Gruissan par la ligne 12 Citibus.",
+        "en": "TGV and regional trains; connection to Gruissan by Citibus line 12.",
+        "es": "TGV y regionales; enlace hacia Gruissan con la línea 12 de Citibus.",
+        "de": "TGV und Regionalzüge; Weiterfahrt nach Gruissan mit der Citibus-Linie 12."
+      },
+      "coordonnees": {
+        "latitude": 43.1905,
+        "longitude": 3.0051
+      },
+      "route": {
+        "distance_m": 14200,
+        "duration_min": 17
+      }
+    },
+    {
+      "id": "gare-beziers",
+      "nom": {
+        "fr": "Gare de Béziers",
+        "en": "Béziers station",
+        "es": "Estación de Béziers",
+        "de": "Bahnhof Béziers"
+      },
+      "detail": {
+        "fr": "TGV et TER ; accès routier par l'A9.",
+        "en": "TGV and regional trains; road access via the A9.",
+        "es": "TGV y regionales; acceso por carretera por la A9.",
+        "de": "TGV und Regionalzüge; Anfahrt über die A9."
+      },
+      "coordonnees": {
+        "latitude": 43.3363,
+        "longitude": 3.2191
+      },
+      "route": {
+        "distance_m": 42500,
+        "duration_min": 35
+      }
+    },
+    {
+      "id": "aeroport-beziers",
+      "nom": {
+        "fr": "Aéroport Béziers Cap d'Agde (BZR)",
+        "en": "Béziers Cap d'Agde airport (BZR)",
+        "es": "Aeropuerto Béziers Cap d'Agde (BZR)",
+        "de": "Flughafen Béziers Cap d'Agde (BZR)"
+      },
+      "detail": {
+        "fr": "L'aéroport le plus proche du logement ; accès routier par l'A9.",
+        "en": "The airport closest to the apartment; road access via the A9.",
+        "es": "El aeropuerto más cercano al alojamiento; acceso por carretera por la A9.",
+        "de": "Der Flughafen, der der Wohnung am nächsten liegt; Anfahrt über die A9."
+      },
+      "coordonnees": {
+        "latitude": 43.3227,
+        "longitude": 3.3554
+      },
+      "route": {
+        "distance_m": 54800,
+        "duration_min": 43
+      }
+    },
+    {
+      "id": "aeroport-montpellier",
+      "nom": {
+        "fr": "Aéroport Montpellier-Méditerranée (MPL)",
+        "en": "Montpellier-Méditerranée airport (MPL)",
+        "es": "Aeropuerto Montpellier-Méditerranée (MPL)",
+        "de": "Flughafen Montpellier-Méditerranée (MPL)"
+      },
+      "detail": {
+        "fr": "Aéroport international ; accès par l'A9 depuis Montpellier.",
+        "en": "International airport; access via the A9 from Montpellier.",
+        "es": "Aeropuerto internacional; acceso por la A9 desde Montpellier.",
+        "de": "Internationaler Flughafen; Anfahrt über die A9 von Montpellier."
+      },
+      "coordonnees": {
+        "latitude": 43.5798,
+        "longitude": 3.9679
+      },
+      "route": {
+        "distance_m": 108400,
+        "duration_min": 77
+      }
+    }
+  ],
+  "horaires": {
+    "arrivee": "16:00",
+    "depart": "11:00"
+  },
+  "mesure": {
+    "source": "OpenStreetMap / OSRM (ODbL)",
+    "methode": "Calcul d'itinéraire OSRM sur les données OpenStreetMap (https://router.project-osrm.org), depuis les coordonnées de content/site.json, distances arrondies à 100 m et durées à la minute, sans trafic. Recalculer plutôt que retoucher à la main : la commande est dans docs/refonte/volet-6-guide-acces.md.",
+    "date": "2026-12-03"
+  }
+}

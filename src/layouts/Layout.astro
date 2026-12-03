@@ -27,8 +27,9 @@ const { lang = 'fr', title, description, preloadImage = null } = Astro.props as 
 const tr = t[lang];
 const year = new Date().getFullYear();
 const href = (l: Lang) => `/gruissan-location/${l === 'fr' ? '' : l + '/'}`;
-// Lien vers le guide d'accueil dans la langue courante
+// Liens vers les pages de séjour dans la langue courante
 const guideHref = `/gruissan-location/${lang === 'fr' ? '' : lang + '/'}guide/`;
+const accesHref = `/gruissan-location/${lang === 'fr' ? '' : lang + '/'}acces/`;
 // Ancres des sections de la vitrine : sur une sous-page, un simple « #appart »
 // ne mène nulle part ; on renvoie alors vers l'accueil de la langue courante.
 const ancreVitrine = (id: string, chemin: string) =>
@@ -175,6 +176,10 @@ const metaDesc = descriptionPage(description, seo[lang].description);
           <a href={ancreVitrine('tarifs', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['nav.tarifs']}</a>
           <a href={ancreVitrine('dispo', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['nav.dispo']}</a>
           <a href={guideHref} class="hover:text-ink-900 transition-colors font-medium">{tr['nav.guide']}</a>
+          <!-- « Accès & arrivée » n'apparaît qu'à partir de lg : à 768 px, sept
+               entrées déborderaient du menu. Elle reste accessible par le guide
+               et par le pied de page. -->
+          <a href={accesHref} class="hidden lg:inline hover:text-ink-900 transition-colors">{tr['nav.acces']}</a>
         </div>
         <div class="flex items-center gap-3">
           <div class="hidden lg:flex items-center gap-1 text-xs text-ink-300" aria-label={tr['footer.langue']}>
@@ -259,6 +264,7 @@ const metaDesc = descriptionPage(description, seo[lang].description);
             {site.airbnb_url && <a href={site.airbnb_url} class="hover:text-white transition-colors">{tr['contact.airbnb']}</a>}
             {site.abritel_url && <a href={site.abritel_url} class="hover:text-white transition-colors">{tr['contact.abritel']}</a>}
             {site.instagram_url && <a href={site.instagram_url} class="hover:text-white transition-colors">{tr['contact.instagram']}</a>}
+            <a href={accesHref} class="hover:text-white transition-colors">{tr['nav.acces']}</a>
             <a href={cheminPage('mentions-legales', lang)} class="hover:text-white transition-colors">{tr['footer.legal']}</a>
             <a href={cheminPage('conditions-generales', lang)} class="hover:text-white transition-colors">{tr['footer.cgv']}</a>
             <a href={cheminPage('confidentialite', lang)} class="hover:text-white transition-colors">{tr['footer.confidentialite']}</a>

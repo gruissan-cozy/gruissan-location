@@ -18,6 +18,7 @@ const RACINE_SITE = 'gruissan-location';
  * `tenant/` et `admin/` n'en font pas partie : aucun hreflang pour elles.
  */
 export const SECTIONS_MULTILINGUES = [
+  'acces',
   'conditions-generales',
   'confidentialite',
   'guide',

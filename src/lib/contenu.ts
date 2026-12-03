@@ -88,6 +88,33 @@ export function fusionnerSectionsGuide(
 }
 
 /**
+ * Catalogue réellement publié de la page guide.
+ *
+ * `content/guide.json` fait foi sur la **liste** des sections : une section
+ * ajoutée au fichier est publiée même quand Supabase est configuré (les lignes
+ * de `guide_sections` n'écrasent que les textes des slugs déjà présents).
+ * Inversement, un slug listé dans `retirees` disparaît, y compris si une ligne
+ * subsiste dans le back office : c'est ainsi qu'une section périmée est
+ * retirée sans dépendre d'une modification manuelle en production.
+ *
+ * Les lignes du back office non listées au catalogue sont ignorées : sans ce
+ * filtre, une ligne dont le français est seul renseigné afficherait du français
+ * sur `/en/`, `/es/` et `/de/`.
+ */
+export function sectionsPubliees(
+  lignes: readonly SectionGuideBrute[],
+  statiques: readonly SectionGuideBrute[],
+  retirees: readonly string[] = [],
+): SectionGuideBrute[] {
+  const retires = new Set(retirees);
+  const catalogue = new Set(statiques.map((s) => s.slug));
+  const retenues = lignes.filter((ligne) => catalogue.has(ligne.slug) && !retires.has(ligne.slug));
+  const connus = new Set(retenues.map((ligne) => ligne.slug));
+  const manquantes = statiques.filter((s) => !connus.has(s.slug) && !retires.has(s.slug));
+  return [...retenues, ...manquantes];
+}
+
+/**
  * Libellé d'une entrée tarifaire (`inclus[]`, `options[].nom`) dans la langue
  * demandée, repli sur le français.
  *

@@ -1,0 +1,104 @@
+---
+/**
+ * Bloc « Arrivée, ménage & caution » (page guide et page accès).
+ *
+ * Trois sources, aucune duplication :
+ *   - horaires d'arrivée et de départ : `content/acces.json` ;
+ *   - ménage de fin de séjour et caution : `content/tarifs.json`, les mêmes
+ *     valeurs que le devis de `/reserver/` et que les conditions générales.
+ *
+ * Une valeur absente ou inexploitable n'est pas affichée : la ligne disparaît,
+ * plutôt que d'afficher « 0 € » ou une heure inventée.
+ */
+import acces from '../../../content/acces.json';
+import tarifs from '../../../content/tarifs.json';
+import {
+  cautionEuros,
+  horaireValide,
+  libelleInclus,
+  optionTarif,
+} from '../../lib/acces';
+import { accesT } from '../../i18n/acces';
+import type { Lang } from '../../i18n';
+import { cheminLangue } from '../../lib/seo';
+
+interface Props {
+  lang: Lang;
+  /** Masque le rappel des montants : la page accès les détaille déjà. */
+  compact?: boolean;
+}
+const { lang, compact = false } = Astro.props as Props;
+const tr = accesT[lang];
+
+const arrivee = horaireValide(acces.horaires.arrivee);
+const depart = horaireValide(acces.horaires.depart);
+const menage = optionTarif(tarifs, 'menage');
+const caution = cautionEuros(tarifs);
+const parking = libelleInclus(tarifs, 'parking', lang);
+const montant = (valeur: number) => `${valeur} €`;
+---
+
+<dl class="grid gap-6 sm:grid-cols-2">
+  {(arrivee || depart) && (
+    <div class="bg-white rounded-2xl border border-ink-200 p-5 shadow-card">
+      <dt class="font-display text-lg font-semibold text-ink-900 mb-2">
+        {tr['acces.horaires.titre']}
+      </dt>
+      <dd class="text-ink-800/90 leading-relaxed">
+        {arrivee && (
+          <p>{tr['acces.horaires.arrivee']} <strong class="tabular-nums">{arrivee}</strong></p>
+        )}
+        {depart && (
+          <p>{tr['acces.horaires.depart']} <strong class="tabular-nums">{depart}</strong></p>
+        )}
+        <p class="mt-2 text-sm text-ink-500">{tr['acces.horaires.note']}</p>
+      </dd>
+    </div>
+  )}
+
+  {menage && (
+    <div class="bg-white rounded-2xl border border-ink-200 p-5 shadow-card">
+      <dt class="font-display text-lg font-semibold text-ink-900 mb-2">
+        {tr['acces.menage.titre']}
+      </dt>
+      <dd class="text-ink-800/90 leading-relaxed">
+        <p>
+          {menage.nom[lang] ?? menage.nom.fr}
+          {typeof menage.prix === 'number' && menage.prix > 0 && (
+            <> — <strong class="tabular-nums">{montant(menage.prix)}</strong></>
+          )}
+        </p>
+        <p class="mt-2 text-sm text-ink-500">{tr['acces.menage.texte']}</p>
+      </dd>
+    </div>
+  )}
+
+  {caution !== null && (
+    <div class="bg-white rounded-2xl border border-ink-200 p-5 shadow-card">
+      <dt class="font-display text-lg font-semibold text-ink-900 mb-2">
+        {tr['acces.caution.titre']}
+      </dt>
+      <dd class="text-ink-800/90 leading-relaxed">
+        <p><strong class="tabular-nums">{montant(caution)}</strong></p>
+        <p class="mt-2 text-sm text-ink-500">{tr['acces.caution.texte']}</p>
+      </dd>
+    </div>
+  )}
+
+  {!compact && parking && (
+    <div class="bg-white rounded-2xl border border-ink-200 p-5 shadow-card">
+      <dt class="font-display text-lg font-semibold text-ink-900 mb-2">{tr['acces.parking.titre']}</dt>
+      <dd class="text-ink-800/90 leading-relaxed">
+        <p class="font-medium">{parking}</p>
+        <p class="mt-2 text-sm text-ink-500">{tr['acces.parking.texte']}</p>
+      </dd>
+    </div>
+  )}
+</dl>
+
+<p class="mt-6 text-sm">
+  <a
+    href={cheminLangue(lang, 'acces')}
+    class="text-mint-600 font-semibold hover:text-mint-700 transition-colors"
+  >{tr['acces.page.lien']} →</a>
+</p>

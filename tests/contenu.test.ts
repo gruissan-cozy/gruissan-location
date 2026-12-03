@@ -5,6 +5,7 @@ import {
   fusionnerTexte,
   libelleTarif,
   prixDepartNuit,
+  sectionsPubliees,
   type SectionGuideBrute,
 } from '../src/lib/contenu';
 import { LANGUAGES } from '../src/i18n';
@@ -91,6 +92,46 @@ describe('fusionnerSectionsGuide', () => {
     );
     expect(affichees[0].titre).toBe('inconnue');
     expect(affichees[0].contenu).toBe('corps');
+  });
+});
+
+describe('sectionsPubliees', () => {
+  it('ajoute les sections du catalogue absentes du back office', () => {
+    const publiees = sectionsPubliees([ligneProd], statiques, guide.retirees ?? []);
+    const slugs = publiees.map((s) => s.slug);
+    expect(slugs).toContain('bienvenue');
+    // Chaque section ajoutée à content/guide.json doit être publiée, sans quoi
+    // l'enrichissement du guide resterait invisible en production.
+    for (const section of statiques) {
+      if ((guide.retirees ?? []).includes(section.slug)) continue;
+      expect(slugs, `section « ${section.slug} » non publiée`).toContain(section.slug);
+    }
+    expect(publiees).toHaveLength(statiques.filter((s) => !(guide.retirees ?? []).includes(s.slug)).length);
+  });
+
+  it('garde la ligne du back office pour un slug du catalogue', () => {
+    const publiees = sectionsPubliees([ligneProd], statiques, []);
+    const bienvenue = publiees.filter((s) => s.slug === 'bienvenue');
+    expect(bienvenue).toHaveLength(1);
+    expect(bienvenue[0]).toBe(ligneProd);
+  });
+
+  it('ignore une section retirée, même si sa ligne subsiste dans le back office', () => {
+    const publiees = sectionsPubliees(
+      [{ slug: 'adresses', contenu: { fr: 'ancien texte' }, ordre: 12 }],
+      statiques,
+      ['adresses'],
+    );
+    expect(publiees.map((s) => s.slug)).not.toContain('adresses');
+  });
+
+  it('ignore une ligne hors catalogue : elle afficherait du français sur les autres langues', () => {
+    const publiees = sectionsPubliees(
+      [{ slug: 'section-libre', contenu: { fr: 'texte français seulement' }, ordre: 3 }],
+      statiques,
+      [],
+    );
+    expect(publiees.map((s) => s.slug)).not.toContain('section-libre');
   });
 });
 
