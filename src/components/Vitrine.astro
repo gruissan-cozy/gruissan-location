@@ -23,7 +23,8 @@ import {
   type JourCalendrier,
 } from '../lib/calendrier';
 import { adresseContact } from '../lib/legal';
-import { libelleTarif } from '../lib/contenu';
+import { libelleTarif, prixDepartNuit } from '../lib/contenu';
+import { lienCarteOsm, urlCarteOsm } from '../lib/carte';
 import { chargerDisponibilites } from '../lib/disponibilites';
 import {
   chargerGalerie,
@@ -130,6 +131,36 @@ function fmtDist(m: number): string {
 
 // Distance de la plage : reprise de content/proximite.json (aucune valeur en dur).
 const distancePlage = proxiData.points.find((p) => p.id === 'plage-grazel')?.routes.walking.distance_m;
+
+// Carte de l'emplacement : URL construite depuis les coordonnées publiées dans
+// content/site.json (mêmes valeurs que le `geo` du JSON-LD), sans clé d'API.
+const carteUrl = urlCarteOsm(site);
+const carteLien = lienCarteOsm(site);
+
+// Trois distances clés de la section « emplacement », reprises telles quelles de
+// content/proximite.json : la plage, la place du Cadran Solaire et le Chalet.
+const distancesCles = ['plage-grazel', 'cadran-solaire', 'chalet']
+  .map((id) => proxiData.points.find((point) => point.id === id))
+  .filter((point): point is (typeof proxiData.points)[number] => Boolean(point));
+
+// Cas d'usage (couple / famille) : textes dans les 4 langues, src/i18n.ts.
+const usagesCartes = [
+  {
+    id: 'couple',
+    titre: tr['usages.couple.titre'],
+    desc: tr['usages.couple.desc'],
+    points: [tr['usages.couple.p1'], tr['usages.couple.p2'], tr['usages.couple.p3']],
+  },
+  {
+    id: 'famille',
+    titre: tr['usages.famille.titre'],
+    desc: tr['usages.famille.desc'],
+    points: [tr['usages.famille.p1'], tr['usages.famille.p2'], tr['usages.famille.p3']],
+  },
+];
+
+// Prix d'appel « à partir de X € la nuit » : la plus basse des saisons publiées.
+const prixDepart = prixDepartNuit(tarifsData.saisons);
 
 // --- Avis clients : la section entière est masquée si aucun avis n'est publiable ---
 const avisListe: Avis[] = avisData.avis;
@@ -251,7 +282,7 @@ const cfgCalendrier = {
   lang={lang}
   preloadImage={heroSrcsetAvif ? { srcset: heroSrcsetAvif, sizes: TAILLES_HERO } : null}
 >
-  <!-- Hero frais (variante C) -->
+  <!-- Héros : H1 bénéfice + lieu, récit d'accueil et accès direct aux disponibilités -->
   <section class="pt-28 pb-16 px-6">
     <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
       <div>
@@ -259,7 +290,7 @@ const cfgCalendrier = {
           <span class="w-1.5 h-1.5 rounded-full bg-mint-500"></span>
           {tr['hero.badge']}
         </div>
-        <h1 class="text-5xl md:text-6xl font-bold text-ink-900 leading-[1.05] mb-6">
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold text-ink-900 leading-[1.05] mb-6">
           {tr['hero.title']}
         </h1>
         <p class="text-lg text-ink-500 leading-relaxed mb-8 max-w-md">
@@ -280,10 +311,14 @@ const cfgCalendrier = {
             </a>
           )}
         </div>
-        <div class="flex gap-8 mt-10 text-sm">
+        <p class="mt-6 text-sm font-medium text-mint-700">{tr['hero.reassurance']}</p>
+        <div class="flex flex-wrap gap-x-8 gap-y-4 mt-8 text-sm">
           <div><p class="text-2xl font-bold text-ink-900">{site.surface_m2} m²</p><p class="text-ink-300">{tr['appart.surface']}</p></div>
           <div><p class="text-2xl font-bold text-ink-900">{site.capacite}</p><p class="text-ink-300">{tr['appart.capacite']}</p></div>
           <div><p class="text-2xl font-bold text-ink-900">{site.terrasse_m2} m²</p><p class="text-ink-300">{tr['appart.terrasse']}</p></div>
+          {distancePlage !== undefined && (
+            <div><p class="text-2xl font-bold text-ink-900">{fmtDist(distancePlage)}</p><p class="text-ink-300">{tr['hero.stat.plage']}</p></div>
+          )}
         </div>
       </div>
       <div class="relative">
@@ -318,6 +353,33 @@ const cfgCalendrier = {
     </div>
   </section>
 
+  <!-- Récit d'accueil : qui loue, comment se passe l'échange, et où se situe la maison -->
+  <section id="accueil" class="py-16 px-6 bg-sky-50 scroll-mt-16">
+    <div class="max-w-6xl mx-auto grid lg:grid-cols-[1.15fr_1fr] gap-12 items-start">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['accueil.tag']}</p>
+        <h2 class="text-4xl font-bold text-ink-900 mb-6">{tr['accueil.title']}</h2>
+        <p class="text-ink-700 leading-relaxed">{tr['accueil.texte1']}</p>
+        <p class="mt-4 text-ink-700 leading-relaxed">{tr['accueil.texte2']}</p>
+      </div>
+      <ul class="space-y-4">
+        {[
+          { titre: tr['accueil.point1.titre'], detail: tr['accueil.point1.detail'] },
+          { titre: tr['accueil.point2.titre'], detail: tr['accueil.point2.detail'] },
+          { titre: tr['accueil.point3.titre'], detail: tr['accueil.point3.detail'] },
+        ].map((point) => (
+          <li class="bg-white rounded-2xl p-6 border border-sky-100 shadow-card">
+            <div class="flex items-center gap-2.5 mb-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-mint-500" aria-hidden="true"></span>
+              <p class="font-semibold text-ink-900">{point.titre}</p>
+            </div>
+            <p class="text-sm text-ink-500 leading-relaxed">{point.detail}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
   <!-- Appartement -->
   <section id="appart" class="py-16 px-6 scroll-mt-16">
     <div class="max-w-6xl mx-auto">
@@ -336,45 +398,6 @@ const cfgCalendrier = {
           <div class="bg-white rounded-2xl p-6 text-center border border-ink-100 shadow-card hover:shadow-card-hover transition-shadow">
             <p class="text-3xl font-bold text-mint-600 tabular-nums">{item.val}</p>
             <p class="text-xs text-ink-500 mt-2 uppercase tracking-wider">{item.label}</p>
-          </div>
-        ))}
-      </div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.vueMer']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.vueMerDetail']}</p></div>
-        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">❄️</div><p class="font-semibold text-ink-900">{tr['appart.equip.clim']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.climDetail']}</p></div>
-        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">📶</div><p class="font-semibold text-ink-900">{tr['appart.equip.wifi']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.wifiDetail']}</p></div>
-        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
-        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🧺</div><p class="font-semibold text-ink-900">{tr['appart.equip.linge']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.lingeDetail']}</p></div>
-        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🛏️</div><p class="font-semibold text-ink-900">{tr['appart.chambres']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.couchages']}</p></div>
-        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🍳</div><p class="font-semibold text-ink-900">{tr['appart.equip.cuisine']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.cuisineDetail']}</p></div>
-        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- À proximité -->
-  <section id="proxi" class="py-16 px-6 bg-sky-50 scroll-mt-16">
-    <div class="max-w-6xl mx-auto">
-      <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['proxi.subtitle']}</p>
-      <h2 class="text-4xl font-bold text-ink-900 tracking-tight mb-10">{tr['proxi.title']}</h2>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {proxiData.points.map((p) => (
-          <div class="bg-white rounded-2xl p-7 border border-sky-100 shadow-card hover:shadow-card-hover transition-shadow flex flex-col">
-            <p class="text-xl font-bold text-ink-900 leading-tight">{p.nom[lang]}</p>
-            <p class="mt-2 text-sm text-ink-500 mb-6">{p.detail[lang]}</p>
-            <div class="mt-auto space-y-2.5 text-sm">
-              {[
-                { icon: '🚶', val: p.routes.walking.duration_min, dist: p.routes.walking.distance_m },
-                { icon: '🚲', val: p.routes.cycling.duration_min, dist: p.routes.cycling.distance_m },
-                { icon: '🚗', val: p.routes.driving.duration_min, dist: p.routes.driving.distance_m },
-              ].map((r) => (
-                <p class="flex items-center gap-3">
-                  <span aria-hidden="true" class="text-base">{r.icon}</span>
-                  <span class="text-mint-600 font-semibold tabular-nums">{r.val} min</span>
-                  <span class="text-ink-500 tabular-nums">{fmtDist(r.dist)}</span>
-                </p>
-              ))}
-            </div>
           </div>
         ))}
       </div>
@@ -524,100 +547,148 @@ const cfgCalendrier = {
     </button>
   </div>
 
-  <!-- Tarifs -->
-  <section id="tarifs" class="py-20 px-6 scroll-mt-16">
+  <!-- Cas d'usage : le même appartement vécu en couple ou en famille -->
+  <section id="usages" class="py-16 px-6 bg-sky-50 scroll-mt-16">
     <div class="max-w-6xl mx-auto">
       <div class="text-center max-w-2xl mx-auto mb-12">
-        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['tarifs.subtitle']}</p>
-        <h2 class="text-4xl font-bold text-ink-900 mb-4">{tr['tarifs.title']}</h2>
-        <p class="text-ink-500">{tr['tarifs.description']}</p>
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['usages.tag']}</p>
+        <h2 class="text-4xl font-bold text-ink-900 mb-4">{tr['usages.title']}</h2>
+        <p class="text-ink-500">{tr['usages.texte']}</p>
       </div>
-      <div class="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-        {tarifsData.saisons.map((saison) => {
-          // La mise en avant suit la saison réelle (haute), pas l'ordre du fichier.
-          const miseEnAvant = saison.id === 'haute';
-          const icone = saison.id === 'haute' ? '☀️' : saison.id === 'basse' ? '🍂' : '🌸';
-          const classeIcone = miseEnAvant
-            ? 'bg-white/20'
-            : saison.id === 'basse'
-              ? 'bg-sky-100 text-sky-600'
-              : 'bg-amber-100 text-amber-600';
-          const classeLibelle = miseEnAvant
-            ? 'text-white'
-            : saison.id === 'basse'
-              ? 'text-sky-600'
-              : 'text-amber-600';
-          return (
-          <div
-            class:list={[
-              'rounded-3xl p-8 flex flex-col transition-shadow',
-              miseEnAvant
-                ? 'bg-gradient-to-br from-mint-500 to-sky-500 text-white shadow-[0_16px_40px_rgba(16,185,129,0.25)] md:scale-105'
-                : 'bg-white border border-sky-100 shadow-card hover:shadow-card-hover',
-            ]}
-          >
-            <div class:list={['w-10 h-10 rounded-2xl flex items-center justify-center mb-4', classeIcone]}>
-              {icone}
-            </div>
-            <p class:list={['text-sm font-semibold mb-1', classeLibelle]}>
-              {libelleTarif(saison.periode_i18n, lang) || saison.periode}
-            </p>
-            <p class="text-4xl font-bold mb-1">
-              {saison.prix_semaine} €
-            </p>
-            <p class:list={['text-xs mb-6', miseEnAvant ? 'text-white/70' : 'text-ink-300']}>
-              {tr['tarifs.parSemaine']}
-            </p>
-            <ul class:list={['space-y-2 text-sm mb-6', miseEnAvant ? 'text-white/90' : 'text-ink-500']}>
-              <li>✓ {tr['tarifs.inclus.voyageurs']}</li>
-              <li>✓ {tr['tarifs.inclus.wifiClim']}</li>
-              <li>✓ {tr['tarifs.inclus.linge']}</li>
-              {miseEnAvant && <li>✓ {tr['tarifs.inclus.pack']}</li>}
+      <div class="grid md:grid-cols-2 gap-6">
+        {usagesCartes.map((carte) => (
+          <div class="rounded-3xl p-8 bg-mint-50 border border-mint-100 flex flex-col">
+            <h3 class="text-2xl font-bold text-ink-900">{carte.titre}</h3>
+            <p class="mt-3 text-ink-500 leading-relaxed">{carte.desc}</p>
+            <ul class="mt-6 space-y-2.5 text-sm text-ink-700">
+              {carte.points.map((point) => (
+                <li class="flex items-start gap-3">
+                  <svg class="w-4 h-4 mt-0.5 text-mint-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  {point}
+                </li>
+              ))}
             </ul>
-            <p class:list={['mt-3 text-sm', miseEnAvant ? 'text-white/70' : 'text-ink-500']}>
-              {saison.prix_nuit_min} € {tr['tarifs.parNuit']} · {saison.nuits_min} {tr['tarifs.nuitsMin']}
-            </p>
-            <p class:list={['mt-5 pt-5 text-sm border-t', miseEnAvant ? 'border-white/20 text-white/80' : 'border-ink-100 text-ink-500 italic']}>
-              {libelleTarif(saison.note_i18n, lang) || saison.note}
-            </p>
-            {miseEnAvant && (
-              <a href="#contact" class="mt-6 block text-center bg-white text-mint-600 font-semibold py-3 rounded-full hover:bg-mint-50 transition-colors">
-                {tr['tarifs.reserver']}
-              </a>
-            )}
           </div>
-          );
-        })}
+        ))}
+      </div>
+      <p class="mt-10 text-center">
+        <a href="#dispo" class="inline-block bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]">{tr['usages.cta']}</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Équipements et confort : ce que le locataire trouve sur place -->
+  <section id="equipements" class="py-16 px-6 scroll-mt-16">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['equip.tag']}</p>
+        <h2 class="text-4xl font-bold text-ink-900 mb-4">{tr['equip.title']}</h2>
+        <p class="text-ink-500">{tr['equip.texte']}</p>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.vueMer']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.vueMerDetail']}</p></div>
+        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">❄️</div><p class="font-semibold text-ink-900">{tr['appart.equip.clim']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.climDetail']}</p></div>
+        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">📶</div><p class="font-semibold text-ink-900">{tr['appart.equip.wifi']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.wifiDetail']}</p></div>
+        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
+        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🧺</div><p class="font-semibold text-ink-900">{tr['appart.equip.linge']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.lingeDetail']}</p></div>
+        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🛏️</div><p class="font-semibold text-ink-900">{tr['appart.chambres']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.couchages']}</p></div>
+        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🍳</div><p class="font-semibold text-ink-900">{tr['appart.equip.cuisine']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.cuisineDetail']}</p></div>
+        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- À proximité -->
+  <section id="proxi" class="py-16 px-6 bg-sky-50 scroll-mt-16">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['proxi.subtitle']}</p>
+      <h2 class="text-4xl font-bold text-ink-900 tracking-tight">{tr['proxi.title']}</h2>
+
+      <div class="mt-10 grid lg:grid-cols-2 gap-6 items-stretch">
+        <div class="bg-white rounded-3xl p-7 border border-sky-100">
+          <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['proxi.adresse.titre']}</p>
+          <p class="text-xl font-bold text-ink-900 leading-tight">{site.adresse_ligne}</p>
+          <p class="mt-1 text-sm text-ink-500">{site.code_postal} {site.ville} · {site.region}</p>
+          <ul class="mt-6 space-y-2.5 text-sm">
+            {distancesCles.map((point) => (
+              <li class="flex items-center justify-between gap-4">
+                <span class="text-ink-700">{point.nom[lang]}</span>
+                <span class="text-mint-600 font-semibold tabular-nums">{point.routes.walking.duration_min} min · {fmtDist(point.routes.walking.distance_m)}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-6 text-sm text-ink-500 leading-relaxed">{tr['proxi.carte.note']}</p>
+          {carteLien && (
+            <a href={carteLien} target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center gap-2 text-mint-600 font-semibold hover:text-mint-700 transition-colors">
+              {tr['proxi.carte.lien']} →
+            </a>
+          )}
+        </div>
+        {carteUrl && (
+          <div class="rounded-3xl overflow-hidden border border-sky-100 bg-white min-h-[320px]">
+            <iframe
+              src={carteUrl}
+              title={tr['proxi.carte.titre']}
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              class="w-full h-full min-h-[320px] border-0"
+            ></iframe>
+          </div>
+        )}
       </div>
 
-      <div class="mt-12 grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-        <div class="bg-sky-50 rounded-3xl p-8">
-          <h3 class="text-xl font-bold text-ink-900 mb-5">{tr['tarifs.inclus']}</h3>
-          <ul class="space-y-3 text-ink-700">
-            {tarifsData.inclus.map((item) => (
-              <li class="flex items-center gap-3">
-                <svg class="w-4 h-4 text-mint-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                </svg>
-                {libelleTarif(item, lang)}
-              </li>
-            ))}
-          </ul>
-          <p class="mt-6 pt-5 border-t border-sky-100 text-sm text-ink-500">
-            {tr['tarifs.caution']}: <span class="font-semibold text-ink-900">{tarifsData.caution} €</span>
+      <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {proxiData.points.map((p) => (
+          <div class="bg-white rounded-2xl p-7 border border-sky-100 shadow-card hover:shadow-card-hover transition-shadow flex flex-col">
+            <p class="text-xl font-bold text-ink-900 leading-tight">{p.nom[lang]}</p>
+            <p class="mt-2 text-sm text-ink-500 mb-6">{p.detail[lang]}</p>
+            <div class="mt-auto space-y-2.5 text-sm">
+              {[
+                { icon: '🚶', val: p.routes.walking.duration_min, dist: p.routes.walking.distance_m },
+                { icon: '🚲', val: p.routes.cycling.duration_min, dist: p.routes.cycling.distance_m },
+                { icon: '🚗', val: p.routes.driving.duration_min, dist: p.routes.driving.distance_m },
+              ].map((r) => (
+                <p class="flex items-center gap-3">
+                  <span aria-hidden="true" class="text-base">{r.icon}</span>
+                  <span class="text-mint-600 font-semibold tabular-nums">{r.val} min</span>
+                  <span class="text-ink-500 tabular-nums">{fmtDist(r.dist)}</span>
+                </p>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Pourquoi réserver en direct : sans commission, contact direct, flexibilité -->
+  <section id="direct" class="py-20 px-6 bg-ink-900 text-white scroll-mt-16">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-xs uppercase tracking-widest text-mint-400 font-semibold mb-3">{tr['direct.tag']}</p>
+      <h2 class="text-4xl font-bold mb-4">{tr['direct.title']}</h2>
+      <p class="max-w-2xl text-lg leading-relaxed text-ink-300">{tr['direct.texte']}</p>
+      <div class="mt-10 grid md:grid-cols-3 gap-5">
+        {[
+          { titre: tr['direct.sansCommission.titre'], detail: tr['direct.sansCommission.detail'] },
+          { titre: tr['direct.contact.titre'], detail: tr['direct.contact.detail'] },
+          { titre: tr['direct.flexibilite.titre'], detail: tr['direct.flexibilite.detail'] },
+        ].map((argument) => (
+          <div class="rounded-3xl p-7 bg-white/5 ring-1 ring-white/10">
+            <p class="font-semibold text-white">{argument.titre}</p>
+            <p class="mt-2 text-sm text-ink-300 leading-relaxed">{argument.detail}</p>
+          </div>
+        ))}
+      </div>
+      <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+        <a href="#dispo" class="bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors">{tr['direct.cta']}</a>
+        {prixDepart !== null && (
+          <p class="font-semibold text-white">
+            {tr['direct.prixDepuis'].replace('{0}', String(prixDepart))}
+            <span class="mt-1 block text-sm font-normal text-ink-300">{tr['direct.prixNote']}</span>
           </p>
-        </div>
-        <div class="bg-white rounded-3xl p-8 border border-sky-100">
-          <h3 class="text-xl font-bold text-ink-900 mb-5">{tr['tarifs.options']}</h3>
-          <ul class="space-y-3 text-ink-700">
-            {tarifsData.options.map((opt) => (
-              <li class="flex justify-between items-baseline gap-4">
-                <span>{libelleTarif(opt.nom, lang)}</span>
-                <span class="text-lg font-bold text-mint-600 whitespace-nowrap">{opt.prix} €</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        )}
       </div>
     </div>
   </section>
@@ -743,6 +814,104 @@ const cfgCalendrier = {
         >
           {tr['dispo.contact']}
         </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tarifs -->
+  <section id="tarifs" class="py-20 px-6 bg-sky-50 scroll-mt-16">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['tarifs.subtitle']}</p>
+        <h2 class="text-4xl font-bold text-ink-900 mb-4">{tr['tarifs.title']}</h2>
+        <p class="text-ink-500">{tr['tarifs.description']}</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+        {tarifsData.saisons.map((saison) => {
+          // La mise en avant suit la saison réelle (haute), pas l'ordre du fichier.
+          const miseEnAvant = saison.id === 'haute';
+          const icone = saison.id === 'haute' ? '☀️' : saison.id === 'basse' ? '🍂' : '🌸';
+          const classeIcone = miseEnAvant
+            ? 'bg-white/20'
+            : saison.id === 'basse'
+              ? 'bg-sky-100 text-sky-600'
+              : 'bg-amber-100 text-amber-600';
+          const classeLibelle = miseEnAvant
+            ? 'text-white'
+            : saison.id === 'basse'
+              ? 'text-sky-600'
+              : 'text-amber-600';
+          return (
+          <div
+            class:list={[
+              'rounded-3xl p-8 flex flex-col transition-shadow',
+              miseEnAvant
+                ? 'bg-gradient-to-br from-mint-500 to-sky-500 text-white shadow-[0_16px_40px_rgba(16,185,129,0.25)] md:scale-105'
+                : 'bg-white border border-sky-100 shadow-card hover:shadow-card-hover',
+            ]}
+          >
+            <div class:list={['w-10 h-10 rounded-2xl flex items-center justify-center mb-4', classeIcone]}>
+              {icone}
+            </div>
+            <p class:list={['text-sm font-semibold mb-1', classeLibelle]}>
+              {libelleTarif(saison.periode_i18n, lang) || saison.periode}
+            </p>
+            <p class="text-4xl font-bold mb-1">
+              {saison.prix_semaine} €
+            </p>
+            <p class:list={['text-xs mb-6', miseEnAvant ? 'text-white/70' : 'text-ink-300']}>
+              {tr['tarifs.parSemaine']}
+            </p>
+            <ul class:list={['space-y-2 text-sm mb-6', miseEnAvant ? 'text-white/90' : 'text-ink-500']}>
+              <li>✓ {tr['tarifs.inclus.voyageurs']}</li>
+              <li>✓ {tr['tarifs.inclus.wifiClim']}</li>
+              <li>✓ {tr['tarifs.inclus.linge']}</li>
+              {miseEnAvant && <li>✓ {tr['tarifs.inclus.pack']}</li>}
+            </ul>
+            <p class:list={['mt-3 text-sm', miseEnAvant ? 'text-white/70' : 'text-ink-500']}>
+              {saison.prix_nuit_min} € {tr['tarifs.parNuit']} · {saison.nuits_min} {tr['tarifs.nuitsMin']}
+            </p>
+            <p class:list={['mt-5 pt-5 text-sm border-t', miseEnAvant ? 'border-white/20 text-white/80' : 'border-ink-100 text-ink-500 italic']}>
+              {libelleTarif(saison.note_i18n, lang) || saison.note}
+            </p>
+            {miseEnAvant && (
+              <a href="#contact" class="mt-6 block text-center bg-white text-mint-600 font-semibold py-3 rounded-full hover:bg-mint-50 transition-colors">
+                {tr['tarifs.reserver']}
+              </a>
+            )}
+          </div>
+          );
+        })}
+      </div>
+
+      <div class="mt-12 grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <div class="bg-sky-50 rounded-3xl p-8">
+          <h3 class="text-xl font-bold text-ink-900 mb-5">{tr['tarifs.inclus']}</h3>
+          <ul class="space-y-3 text-ink-700">
+            {tarifsData.inclus.map((item) => (
+              <li class="flex items-center gap-3">
+                <svg class="w-4 h-4 text-mint-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+                {libelleTarif(item, lang)}
+              </li>
+            ))}
+          </ul>
+          <p class="mt-6 pt-5 border-t border-sky-100 text-sm text-ink-500">
+            {tr['tarifs.caution']}: <span class="font-semibold text-ink-900">{tarifsData.caution} €</span>
+          </p>
+        </div>
+        <div class="bg-white rounded-3xl p-8 border border-sky-100">
+          <h3 class="text-xl font-bold text-ink-900 mb-5">{tr['tarifs.options']}</h3>
+          <ul class="space-y-3 text-ink-700">
+            {tarifsData.options.map((opt) => (
+              <li class="flex justify-between items-baseline gap-4">
+                <span>{libelleTarif(opt.nom, lang)}</span>
+                <span class="text-lg font-bold text-mint-600 whitespace-nowrap">{opt.prix} €</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   </section>
@@ -1177,7 +1346,11 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         else liste.append(opt);
       }
 
-      function rendre(slug: string): void {
+      // `ancre` reste faux au premier rendu : ajouter `#dispo` à l'URL d'une page
+      // qui vient de s'ouvrir fait défiler le navigateur jusqu'au calendrier —
+      // le visiteur ne voyait jamais le haut de l'accueil. Le fragment n'est
+      // écrit que sur une action de l'utilisateur, qui est déjà sur le calendrier.
+      function rendre(slug: string, ancre = true): void {
         const p = parseMois(slug);
         if (!p) return;
         const mois = construireMois(p.annee, p.mois, plages, { aujourdHui });
@@ -1208,7 +1381,7 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         if (select) select.value = slug;
         const url = new URL(window.location.href);
         url.searchParams.set('mois', slug);
-        url.hash = 'dispo';
+        if (ancre) url.hash = 'dispo';
         window.history.replaceState(null, '', url.toString());
       }
 
@@ -1217,7 +1390,7 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         return demande && parseMois(demande) ? demande : slugDefaut;
       })();
 
-      rendre(slugCourant);
+      rendre(slugCourant, false);
 
       select?.addEventListener('change', () => {
         if (parseMois(select.value)) {

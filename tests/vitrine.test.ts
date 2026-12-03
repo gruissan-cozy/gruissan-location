@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * Garde de l'ordre des sections de l'accueil (refonte, volet 2).
+ *
+ * L'audit `docs/refonte/audit-prod-2026-12.md` (§3.2) relève que les sites de
+ * location directe suivent tous le même parcours de décision : héro, récit
+ * d'accueil, logement, cas d'usage, équipements, emplacement, « pourquoi
+ * réserver en direct », disponibilités, tarifs, guide, FAQ, contact. C'est cet
+ * ordre qui est verrouillé ici : une section déplacée casse le test.
+ */
+
+const ROOT = new URL('../', import.meta.url).pathname;
+const lire = (chemin: string) => readFileSync(join(ROOT, chemin), 'utf8');
+const vitrine = lire('src/components/Vitrine.astro');
+
+/** Identifiants des `<section>` de l'accueil, dans l'ordre du rendu. */
+function sections(): string[] {
+  return [...vitrine.matchAll(/<section\s+id="([^"]+)"/g)].map((m) => m[1]);
+}
+
+describe('Vitrine.astro — ordre des sections de l’accueil', () => {
+  it('suit l’ordre du benchmark sectoriel', () => {
+    expect(sections()).toEqual([
+      'accueil',
+      'appart',
+      'galerie',
+      'usages',
+      'equipements',
+      'proxi',
+      'direct',
+      'dispo',
+      'tarifs',
+      'guide',
+      'avis',
+      'faq',
+      'annulation',
+      'contact',
+    ]);
+  });
+
+  it('conserve les ancres de la navigation du layout', () => {
+    // Layout.astro pointe ces ancres depuis le menu : les renommer couperait
+    // le lien sans erreur de compilation.
+    const layout = lire('src/layouts/Layout.astro');
+    const ancres = [...layout.matchAll(/ancreVitrine\('([^']+)'/g)].map((m) => m[1]);
+    expect(ancres.length).toBeGreaterThan(0);
+    for (const ancre of ancres) {
+      expect(sections(), `ancre « ${ancre} » absente de l’accueil`).toContain(ancre);
+    }
+  });
+
+  it('garde le H1 sur une clé traduite, jamais sur du texte en dur', () => {
+    const h1 = vitrine.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+    expect(h1, 'aucun <h1> dans la vitrine').not.toBeNull();
+    expect(h1![1].trim()).toBe("{tr['hero.title']}");
+  });
+});
+
+describe('Vitrine.astro — section « réserver en direct »', () => {
+  it('affiche le prix d’appel calculé, jamais un montant écrit en dur', () => {
+    const section = vitrine.slice(
+      vitrine.indexOf('<section id="direct"'),
+      vitrine.indexOf('<section id="dispo"'),
+    );
+    expect(section).toContain("tr['direct.sansCommission.titre']");
+    expect(section).toContain("tr['direct.contact.titre']");
+    expect(section).toContain("tr['direct.flexibilite.titre']");
+    expect(section).toContain("tr['direct.prixDepuis'].replace('{0}', String(prixDepart))");
+    expect(section, 'aucun montant en dur toléré').not.toMatch(/\d+\s*€/);
+  });
+});
+
+describe('Vitrine.astro — carte de l’emplacement', () => {
+  it('intègre la carte construite depuis content/site.json, en chargement différé', () => {
+    const section = vitrine.slice(
+      vitrine.indexOf('<section id="proxi"'),
+      vitrine.indexOf('<section id="direct"'),
+    );
+    expect(section).toContain('src={carteUrl}');
+    expect(section).toContain('title={tr[\'proxi.carte.titre\']}');
+    expect(section).toContain('loading="lazy"');
+    expect(section, 'aucune coordonnée en dur dans le gabarit').not.toMatch(/\d+\.\d{4,}\s*,/);
+  });
+});
+
+describe('Vitrine.astro — calendrier au chargement', () => {
+  it('n’ajoute pas #dispo à l’URL au premier rendu', () => {
+    // Chromium fait défiler la page jusqu'au fragment dès qu'un `replaceState`
+    // introduit un `#ancre` : le visiteur atterrissait sur le calendrier, sans
+    // jamais voir le haut de l'accueil. Le fragment n'est écrit que sur action.
+    expect(vitrine).toContain('if (ancre) url.hash');
+    expect(vitrine).toContain('rendre(slugCourant, false)');
+  });
+});
+
+describe('Vitrine.astro — chaînes visibles', () => {
+  it('aucun texte en dur dans les nouvelles sections', () => {
+    for (const id of ['accueil', 'usages', 'equipements', 'direct']) {
+      const debut = vitrine.indexOf(`<section id="${id}"`);
+      expect(debut, `section ${id} introuvable`).toBeGreaterThan(0);
+      const fin = vitrine.indexOf('</section>', debut);
+      const section = vitrine.slice(debut, fin);
+      // Tout le texte passe par tr['...'] : on ne tolère que les éléments
+      // décoratifs (chevrons, flèche, ponctuation des libellés calculés).
+      const textes = [...section.matchAll(/>([^<>{}]+)</g)]
+        .map((m) => m[1].trim())
+        .filter((texte) => /[A-Za-zÀ-ÿ]{2,}/.test(texte));
+      expect(textes, `texte en dur dans #${id}`).toEqual([]);
+    }
+  });
+});
