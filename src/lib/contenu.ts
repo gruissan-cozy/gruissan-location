@@ -151,3 +151,29 @@ export function prixDepartNuit(saisons: readonly SaisonPrix[] | null | undefined
     );
   return prix.length ? Math.min(...prix) : null;
 }
+
+/** Fourchette des prix à la nuit réellement publiés dans `content/tarifs.json`. */
+export interface FourchettePrix {
+  min: number;
+  max: number;
+}
+
+/**
+ * Fourchette « de X à Y € la nuit » des saisons publiées.
+ *
+ * Elle alimente le `priceRange` des données structurées : Google n'exploite pas
+ * un « €€ » symbolique, alors que la fourchette réelle évite d'annoncer un prix
+ * que le logement ne pratique jamais. `null` quand aucune saison n'est chiffrée —
+ * aucune fourchette n'est alors inventée.
+ */
+export function fourchettePrixNuit(
+  saisons: readonly SaisonPrix[] | null | undefined,
+): FourchettePrix | null {
+  const prix = (saisons ?? [])
+    .map((saison) => saison?.prix_nuit_min)
+    .filter((valeurPrix): valeurPrix is number =>
+      typeof valeurPrix === 'number' && Number.isFinite(valeurPrix) && valeurPrix > 0,
+    );
+  if (!prix.length) return null;
+  return { min: Math.min(...prix), max: Math.max(...prix) };
+}

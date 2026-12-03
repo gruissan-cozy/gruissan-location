@@ -150,3 +150,59 @@ describe('Vitrine.astro — chaînes visibles', () => {
     }
   });
 });
+
+describe('preuve sociale et réassurance (refonte, volet 4)', () => {
+  it('affiche la note agrégée et le volume depuis un seul résumé calculé', () => {
+    expect(vitrine).toContain('resumeAvis(avisListe, lang, aujourdHui)');
+    expect(vitrine).toContain('preuveSociale.affichee');
+    expect(vitrine).toContain('preuveSociale.volume');
+    expect(vitrine, 'aucune note écrite en dur').not.toMatch(/\b[45][.,]\d\s*\/\s*5/);
+  });
+
+  it('n’affiche aucune preuve sociale sans avis publiable', () => {
+    // Badge du héros et section sont tous deux conditionnés : sans avis réel
+    // publié avec accord écrit, rien ne s'affiche (art. L121-2).
+    expect(vitrine).toContain('{montrerAvis && preuveSociale && (');
+    expect(vitrine).toContain('{montrerAvis && (');
+  });
+
+  it('passe la date de référence aux contrôles de fraîcheur des avis', () => {
+    expect(vitrine).toContain('avisVisibles(avisListe, lang, aujourdHui)');
+    expect(vitrine).toContain('afficherSectionAvis(avisListe, lang, aujourdHui)');
+    expect(vitrine).toContain('avisJsonLd(avisListe, lang, site.nom, aujourdHui)');
+  });
+
+  it('affiche le prix d’appel dans le héros, calculé depuis content/tarifs.json', () => {
+    const hero = vitrine.slice(vitrine.indexOf('<section class="pt-28'), vitrine.indexOf('<section id="appart"'));
+    expect(hero).toContain("tr['direct.prixDepuis'].replace('{0}', String(prixDepart))");
+    expect(hero, 'aucun montant écrit en dur').not.toMatch(/\d+\s*€/);
+  });
+});
+
+describe('Layout.astro — réassurance mobile et données structurées', () => {
+  const layout = lire('src/layouts/Layout.astro');
+
+  it('ajoute une barre d’appel mobile, gardée par une coordonnée réelle', () => {
+    expect(layout).toContain('data-contact-mobile');
+    expect(layout).toMatch(/class="md:hidden fixed bottom-0/);
+    expect(layout).toContain('{montrerContactMobile && (');
+    // Aucun numéro en dur : les liens sont construits depuis content/site.json.
+    expect(layout, 'aucun numéro en dur').not.toMatch(/\+33\s?\d/);
+  });
+
+  it('tire le priceRange des tarifs publiés, jamais du symbole « €€ »', () => {
+    expect(layout).toContain('fourchettePrixNuit(tarifsData.saisons)');
+    expect(layout).toContain('priceRange,');
+    // « €€ » ne subsiste que comme repli quand aucune saison n'est chiffrée.
+    expect(layout.match(/'€€'/g)?.length ?? 0).toBe(1);
+  });
+
+  it('omet le téléphone des données structurées tant qu’il est vide', () => {
+    expect(layout).toContain('...(site.telephone ? { telephone: site.telephone } : {})');
+  });
+
+  it('garde la mention d’enregistrement mairie dans le pied de page', () => {
+    expect(layout).toContain('htmlEnregistrement(site.numero_enregistrement_mairie, lang)');
+    expect(layout).toContain('{enregistrementHtml && <Fragment set:html={enregistrementHtml} />}');
+  });
+});
