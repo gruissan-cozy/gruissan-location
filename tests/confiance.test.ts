@@ -1,10 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
+  AVIS_FRAICHEUR_MOIS,
   afficherSectionAvis,
   avisVisibles,
   estAvisPubliable,
+  estAvisRecent,
   estDateIsoValide,
+  jourIso,
+  moisAvant,
+  noteAffichee,
   noteMoyenne,
+  resumeAvis,
   dateAffichee,
   cleSourceAvis,
   faqJsonLd,
@@ -183,5 +189,162 @@ describe('jsonLd', () => {
     const sortie = jsonLd({ texte: '</script><script>alert(1)</script>' });
     expect(sortie).not.toContain('</script>');
     expect(sortie).toContain('\\u003c');
+  });
+});
+
+describe('moisAvant — borne de fraîcheur, bornée à la fin du mois', () => {
+  it('recule d’un nombre entier de mois', () => {
+    expect(moisAvant('2026-12-03', 24)).toBe('2024-12-03');
+    expect(moisAvant('2026-01-15', 1)).toBe('2025-12-15');
+  });
+
+  it('borne au dernier jour du mois visé', () => {
+    expect(moisAvant('2026-03-31', 1)).toBe('2026-02-28');
+    expect(moisAvant('2024-03-31', 1)).toBe('2024-02-29');
+  });
+
+  it('renvoie une chaîne vide pour une date invalide', () => {
+    expect(moisAvant('2026-02-30', 1)).toBe('');
+    expect(moisAvant('', 1)).toBe('');
+  });
+});
+
+describe('jourIso', () => {
+  it('écrit le jour courant en UTC', () => {
+    expect(jourIso(new Date(Date.UTC(2026, 11, 3)))).toBe('2026-12-03');
+  });
+});
+
+describe('estAvisRecent — 24 mois de publication, jamais de date future', () => {
+  const reference = '2026-12-03';
+
+  it('accepte un avis du jour et de la borne exacte', () => {
+    expect(estAvisRecent(reference, reference)).toBe(true);
+    expect(estAvisRecent(moisAvant(reference, AVIS_FRAICHEUR_MOIS), reference)).toBe(true);
+  });
+
+  it('refuse un avis de plus de 24 mois', () => {
+    expect(estAvisRecent('2024-12-02', reference)).toBe(false);
+  });
+
+  it('refuse une date future : un avis à venir est fabriqué', () => {
+    expect(estAvisRecent('2026-12-04', reference)).toBe(false);
+    expect(estAvisRecent('2027-07-18', reference)).toBe(false);
+  });
+
+  it('refuse une date inexistante ou une référence invalide', () => {
+    expect(estAvisRecent('2026-02-30', reference)).toBe(false);
+    expect(estAvisRecent('2026-07-18', 'pas-une-date')).toBe(false);
+  });
+});
+
+describe('estAvisPubliable — garde de fraîcheur intégrée', () => {
+  it('refuse un avis périmé', () => {
+    expect(estAvisPubliable(avisValide({ date: '2023-08-01' }), 'fr', '2026-12-03')).toBe(false);
+  });
+
+  it('refuse un avis daté dans le futur', () => {
+    expect(estAvisPubliable(avisValide({ date: '2027-08-01' }), 'fr', '2026-12-03')).toBe(false);
+  });
+
+  it('accepte un avis récent', () => {
+    expect(estAvisPubliable(avisValide({ date: '2026-08-01' }), 'fr', '2026-12-03')).toBe(true);
+  });
+});
+
+describe('avisVisibles — filtre de fraîcheur', () => {
+  it('écarte les avis périmés et les dates futures', () => {
+    const res = avisVisibles(
+      [
+        avisValide({ date: '2022-07-01' }),
+        avisValide({ date: '2026-08-01' }),
+        avisValide({ date: '2027-01-01' }),
+      ],
+      'fr',
+      '2026-12-03',
+    );
+    expect(res.map((a) => a.date)).toEqual(['2026-08-01']);
+  });
+
+  it('masque la section quand tous les avis sont périmés', () => {
+    expect(afficherSectionAvis([avisValide({ date: '2021-07-01' })], 'fr', '2026-12-03')).toBe(false);
+  });
+
+  it('exclut les avis périmés de la note moyenne', () => {
+    const res = noteMoyenne(
+      [avisValide({ note: 1, date: '2020-07-01' }), avisValide({ note: 5, date: '2026-07-01' })],
+      'fr',
+      '2026-12-03',
+    );
+    expect(res).toBe(5);
+  });
+});
+
+describe('noteAffichee', () => {
+  it('utilise la virgule décimale hors anglais', () => {
+    expect(noteAffichee(4.3, 'fr')).toBe('4,3');
+    expect(noteAffichee(4.3, 'es')).toBe('4,3');
+    expect(noteAffichee(4.3, 'de')).toBe('4,3');
+  });
+
+  it('garde le point en anglais', () => {
+    expect(noteAffichee(4.3, 'en')).toBe('4.3');
+  });
+
+  it('écrit une note entière sans décimale', () => {
+    expect(noteAffichee(5, 'fr')).toBe('5');
+    expect(noteAffichee(4, 'en')).toBe('4');
+  });
+
+  it('arrondit au dixième', () => {
+    expect(noteAffichee(4.26, 'fr')).toBe('4,3');
+  });
+
+  it('renvoie une chaîne vide sans note exploitable', () => {
+    expect(noteAffichee(Number.NaN, 'fr')).toBe('');
+    expect(noteAffichee(undefined as unknown as number, 'fr')).toBe('');
+  });
+});
+
+describe('resumeAvis — preuve sociale « note + volume »', () => {
+  it('renvoie null sans avis publiable', () => {
+    expect(resumeAvis([], 'fr')).toBeNull();
+    expect(resumeAvis([avisValide({ note: 0 })], 'fr')).toBeNull();
+  });
+
+  it('assemble la note formatée et le volume', () => {
+    const res = resumeAvis(
+      [avisValide({ note: 5, date: '2026-07-01' }), avisValide({ note: 4, date: '2026-06-01' })],
+      'fr',
+      '2026-12-03',
+    );
+    expect(res).toEqual({ note: 4.5, affichee: '4,5', volume: 2 });
+  });
+
+  it('ne compte que les avis réellement affichés', () => {
+    const res = resumeAvis(
+      [
+        avisValide({ note: 5, date: '2026-07-01' }),
+        avisValide({ note: 1, date: '2020-07-01' }),
+        avisValide({ note: 3, auteur: '  ' }),
+      ],
+      'fr',
+      '2026-12-03',
+    );
+    expect(res).toEqual({ note: 5, affichee: '5', volume: 1 });
+  });
+});
+
+describe('avisJsonLd — périmètre de fraîcheur', () => {
+  it('n’agrège que les avis encore publiables', () => {
+    const ld = avisJsonLd(
+      [avisValide({ note: 5, date: '2026-07-01' }), avisValide({ note: 1, date: '2020-07-01' })],
+      'fr',
+      'Gruissan Cozy',
+      '2026-12-03',
+    );
+    const aggregate = (ld!['@graph'] as Array<Record<string, unknown>>)[0];
+    expect(aggregate.reviewCount).toBe(1);
+    expect(aggregate.ratingValue).toBe(5);
   });
 });

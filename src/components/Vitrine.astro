@@ -23,7 +23,18 @@ import {
   type JourCalendrier,
 } from '../lib/calendrier';
 import { adresseContact } from '../lib/legal';
-import { libelleTarif } from '../lib/contenu';
+import { libelleTarif, prixDepartNuit } from '../lib/contenu';
+import { configDevis, devisInstantane } from '../lib/devis-site';
+import type { Devis } from '../lib/pricing';
+import {
+  premierSejourLibre,
+  plageEtendue,
+  sejourPreselectionne,
+  nuitsMinDepuisSaisons,
+} from '../lib/sejour-preselection';
+import { booking as bt } from '../i18n/booking';
+import { devis as devisTr } from '../i18n/devis';
+import { lienCarteOsm, urlCarteOsm } from '../lib/carte';
 import { chargerDisponibilites } from '../lib/disponibilites';
 import {
   chargerGalerie,
@@ -38,6 +49,17 @@ import {
   type Photo,
 } from '../lib/contact';
 import {
+  CLE_HERO,
+  TAILLES_GALERIE,
+  TAILLES_HERO,
+  TAILLES_VISIONNEUSE,
+  dimensions,
+  imageOptimisee,
+  photosPubliees,
+  srcset,
+  urlSource,
+} from '../lib/images';
+import {
   MOIS_PAR_LANGUE,
   afficherSectionAvis,
   avisVisibles,
@@ -46,7 +68,7 @@ import {
   faqJsonLd,
   avisJsonLd,
   jsonLd,
-  noteMoyenne,
+  resumeAvis,
   type Avis,
   type FaqEntree,
 } from '../lib/confiance';
@@ -55,6 +77,8 @@ interface Props { lang: Lang }
 const { lang } = Astro.props as Props;
 const tr = t[lang];
 const calTr = calendrierTr[lang];
+const b = bt[lang];
+const dv = devisTr[lang];
 const supabaseConfigured = isSupabaseConfigured;
 const supabaseUrl = supabaseConfigured ? String(import.meta.env.PUBLIC_SUPABASE_URL) : '';
 const supabaseKey = supabaseConfigured ? String(import.meta.env.PUBLIC_SUPABASE_ANON_KEY) : '';
@@ -80,12 +104,34 @@ const montrerContactDirect = (montrerAppel && Boolean(appelLien)) || (montrerWha
 const formulaireContactUtilisable = Boolean(emailContact) || supabaseConfigured;
 
 // --- Galerie : photos regroupées par pièce (content/galerie.json reste le seul maître) ---
-const galerieGroupes = chargerGalerie(galerieData);
 const photosPlates: Photo[] = galerieData.photos ?? [];
+// Variantes AVIF/WebP produites par scripts/build-images.mjs. Une photo absente
+// du manifeste n'est pas publiée : sans variantes elle repartirait en pleine
+// résolution, sans dimensions, ce que ce volet de la refonte corrige.
+const photosPublieesListe = photosPubliees(photosPlates);
+const galerieGroupes = chargerGalerie({ ...galerieData, photos: photosPublieesListe });
+const variantesParSrc = new Map(photosPublieesListe.map((photo) => [photo.src, photo]));
 // Ordre d'affichage de la visionneuse : les photos dans l'ordre du fichier,
 // en ignorant les entrées sans image (jamais de case vide dans le plein écran).
-const photosVisionneuse = photosPlates.filter((p) => Boolean(p?.src));
+const photosVisionneuse = photosPublieesListe;
 const nombrePhotos = photosVisionneuse.length;
+// Version allégée passée au script client (`define:vars` sérialise son argument :
+// y glisser le manifeste entier alourdirait la page sans rien apporter).
+const photosVisionneuseVue = photosVisionneuse.map((photo) => ({
+  src: urlSource(photo.image, 'webp'),
+  srcsetWebp: photo.srcsetWebp,
+  srcsetAvif: photo.srcsetAvif,
+  largeur: photo.largeur,
+  hauteur: photo.hauteur,
+  alt: photo.alt,
+  categorie: photo.categorie,
+}));
+// Le héros est un recadrage 4:5 du séjour, décrit par le manifeste.
+const hero = imageOptimisee(CLE_HERO);
+const heroDimensions = dimensions(hero);
+const heroSrcsetAvif = srcset(hero, 'avif');
+const heroSrcsetWebp = srcset(hero, 'webp');
+const heroSrc = urlSource(hero, 'webp');
 // Titres de pièces traduits : la visionneuse affiche la pièce courante, donc
 // ils sont sérialisés ici (le contenu JSON reste la seule source d'édition).
 const titresPieces: Record<string, Record<string, string>> = {};
@@ -98,11 +144,47 @@ function fmtDist(m: number): string {
 // Distance de la plage : reprise de content/proximite.json (aucune valeur en dur).
 const distancePlage = proxiData.points.find((p) => p.id === 'plage-grazel')?.routes.walking.distance_m;
 
+// Carte de l'emplacement : URL construite depuis les coordonnées publiées dans
+// content/site.json (mêmes valeurs que le `geo` du JSON-LD), sans clé d'API.
+const carteUrl = urlCarteOsm(site);
+const carteLien = lienCarteOsm(site);
+
+// Trois distances clés de la section « emplacement », reprises telles quelles de
+// content/proximite.json : la plage, la place du Cadran Solaire et le Chalet.
+const distancesCles = ['plage-grazel', 'cadran-solaire', 'chalet']
+  .map((id) => proxiData.points.find((point) => point.id === id))
+  .filter((point): point is (typeof proxiData.points)[number] => Boolean(point));
+
+// Cas d'usage (couple / famille) : textes dans les 4 langues, src/i18n.ts.
+const usagesCartes = [
+  {
+    id: 'couple',
+    titre: tr['usages.couple.titre'],
+    desc: tr['usages.couple.desc'],
+    points: [tr['usages.couple.p1'], tr['usages.couple.p2'], tr['usages.couple.p3']],
+  },
+  {
+    id: 'famille',
+    titre: tr['usages.famille.titre'],
+    desc: tr['usages.famille.desc'],
+    points: [tr['usages.famille.p1'], tr['usages.famille.p2'], tr['usages.famille.p3']],
+  },
+];
+
+// Prix d'appel « à partir de X € la nuit » : la plus basse des saisons publiées.
+const prixDepart = prixDepartNuit(tarifsData.saisons);
+
+// Date de référence commune au calendrier et aux contrôles d'avis (fraîcheur).
+const aujourdHui = new Date().toISOString().slice(0, 10);
+
 // --- Avis clients : la section entière est masquée si aucun avis n'est publiable ---
+// `aujourdHui` écarte les avis périmés (plus de 24 mois) et les dates futures :
+// la preuve sociale affichée est toujours celle d'avis réellement publiés.
 const avisListe: Avis[] = avisData.avis;
-const avisAffiches = avisVisibles(avisListe, lang);
-const montrerAvis = afficherSectionAvis(avisListe, lang);
-const moyenneAvis = noteMoyenne(avisListe, lang);
+const avisAffiches = avisVisibles(avisListe, lang, aujourdHui);
+const montrerAvis = afficherSectionAvis(avisListe, lang, aujourdHui);
+// Note agrégée et volume affichés ensemble (badge de l'accueil et section).
+const preuveSociale = resumeAvis(avisListe, lang, aujourdHui);
 const libelleSource = (source: string): string => tr[cleSourceAvis(source) ?? ''] ?? source;
 
 // --- FAQ : balisage structuré et repérage des points encore à valider ---
@@ -117,7 +199,6 @@ const annulationAPValider = annulationData.a_valider === true;
 // Les dates occupées viennent de la table `sejours` ; si Supabase n'est pas
 // configuré ou si la table n'existe pas encore, on retombe sur
 // content/disponibilites.json (voir src/lib/disponibilites.ts).
-const aujourdHui = new Date().toISOString().slice(0, 10);
 const slugParDefaut = moisParDefaut(aujourdHui);
 const slugDemande = Astro.url.searchParams.get('mois');
 const slugMoisCourant = slugDemande && parseMois(slugDemande) ? slugDemande : slugParDefaut;
@@ -127,6 +208,54 @@ const moisCourant = construireMois(moisAnalyse.annee, moisAnalyse.mois, plages, 
 const moisOptions = listeMois(slugParDefaut, 12);
 const semaines = grilleSemaines(moisAnalyse.annee, moisAnalyse.mois, 1);
 const joursParIso = new Map(moisCourant.jours.map((j) => [j.iso, j]));
+
+// --- Devis instantané (refonte, volet 3) -------------------------------------
+// Les entrées de prix viennent de `configDevis` (src/lib/devis-site.ts), la
+// MÊME construction que /reserver : les deux pages ne peuvent plus annoncer
+// deux montants pour les mêmes dates. Le calcul reste `src/lib/pricing.ts`.
+const devisCfg = configDevis(tarifsData, site.capacite, lang);
+// Nuits minimum par saison : règle déjà appliquée par pricing.ts, réutilisée
+// ici pour ne jamais proposer un séjour plus court que le minimum en vigueur.
+const nuitsMin = nuitsMinDepuisSaisons(tarifsData.saisons);
+// Dates par défaut : premier jour libre (source unique de disponibilités) et
+// séjour type. Aucune date n'est écrite en dur.
+const sejourDefaut = premierSejourLibre(plages, aujourdHui, { nuitsMin });
+const adultesDefaut = Math.max(1, Math.min(2, Math.max(1, Number(site.capacite) || 1)));
+const devisDefaut = sejourDefaut
+  ? devisInstantane(devisCfg, {
+      arrivee: sejourDefaut.arrivee,
+      depart: sejourDefaut.depart,
+      adultes: adultesDefaut,
+    })
+  : null;
+const fmtPrix = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' });
+
+/**
+ * Ligne de détail du bandeau : mêmes trois cas que le récapitulatif de
+ * /reserver (minimum de nuits, taxe non calculable, montants), pour que le
+ * premier rendu ne diffère pas de l'état après interaction.
+ */
+function detailDevis(devis: Devis): string {
+  if (devis.tooShort) {
+    return b['booking.minNights']
+      .replace('{saison}', devis.saisonForte.periode)
+      .replace('{n}', String(devis.saisonForte.nuits_min));
+  }
+  const taxe = devis.taxeSejourDetail;
+  const libelleTaxe = taxe.calculable
+    ? `${b['booking.taxeSejour']} ${fmtPrix.format(taxe.montant)}`
+    : `${b['booking.taxeSejour']} ${b['booking.toConfirm']} · ${b['booking.taxeNotCalculable']}`;
+  return `${libelleTaxe} · ${b['booking.perNight']} ${fmtPrix.format(
+    devis.stay / Math.max(1, devis.nights),
+  )}`;
+}
+
+/** Détail et mention « taxe incluse » : jamais « 0,00 € » quand le taux manque. */
+const detailDefaut = devisDefaut ? detailDevis(devisDefaut) : b['booking.pickDates'];
+const mentionDefaut =
+  devisDefaut && !devisDefaut.taxeSejourDetail.calculable
+    ? dv['devis.mentionSansTaxe']
+    : dv['devis.mention'];
 
 function libelleMois(slug: string): string {
   const p = parseMois(slug);
@@ -165,26 +294,45 @@ const legendes = [
   { classe: 'bg-amber-300 ring-amber-400', libelle: calTr['calendrier.legende.partiel'] },
 ];
 
-/** Nom du mois + état du jour, ou action « choisir cette plage » (lu par les lecteurs d'écran). */
+/**
+ * Séjour proposé par un clic sur un jour libre.
+ *
+ * `j.plageLibre` est bornée au mois rendu par `construireMois` : `plageEtendue`
+ * la repousse sur la plage réellement libre (même source de disponibilités)
+ * avant de la borner au séjour type et au minimum de la saison. Sans cela, un
+ * clic le 31 janvier proposait 1 nuit alors que février est libre.
+ */
+function sejourDuJour(j: JourCalendrier) {
+  if (!j.plageLibre) return null;
+  const plage = plageEtendue(j.iso, j.plageLibre, plages, { nuitsMin });
+  return sejourPreselectionne(j.iso, plage, { nuitsMin });
+}
+
+/** Nom du mois + état du jour, ou action « choisir ce séjour » (lecteurs d'écran). */
 function texteAccessible(j: JourCalendrier): string {
   const date = dateAffichee(j.iso, lang);
-  if (j.plageLibre) {
-    return `${date} · ${calTr['calendrier.choisirAccessible']
-      .replace('{debut}', dateAffichee(j.plageLibre.debut, lang))
-      .replace('{fin}', dateAffichee(j.plageLibre.fin, lang))}`;
+  const sejour = sejourDuJour(j);
+  if (sejour) {
+    return `${date} · ${calTr['calendrier.choisirSejourAccessible']
+      .replace('{nuits}', String(sejour.nuits))
+      .replace('{debut}', dateAffichee(sejour.arrivee, lang))
+      .replace('{depart}', dateAffichee(sejour.depart, lang))}`;
   }
   const etat = j.passe ? `${libelleEtat[j.etat]} · ${calTr['calendrier.jour.passe']}` : libelleEtat[j.etat];
   return `${date} · ${etat}`;
 }
 
-/** Lien vers /reserver pré-rempli avec une plage libre. */
-function lienReserver(plage: { debut: string; fin: string }): string {
-  const base = lang === 'fr' ? '/gruissan-location/reserver/' : `/gruissan-location/${lang}/reserver/`;
-  return `${base}?arrivee=${plage.debut}&depart=${plage.fin}`;
+const baseReserver =
+  lang === 'fr' ? '/gruissan-location/reserver/' : `/gruissan-location/${lang}/reserver/`;
+
+/** Lien vers /reserver pré-rempli avec un séjour plausible issu du jour cliqué. */
+function lienReserver(jour: JourCalendrier): string {
+  const sejour = sejourDuJour(jour);
+  if (!sejour) return baseReserver;
+  return `${baseReserver}?arrivee=${sejour.arrivee}&depart=${sejour.depart}`;
 }
 
-const lienReserverSansDate =
-  lang === 'fr' ? '/gruissan-location/reserver/' : `/gruissan-location/${lang}/reserver/`;
+const lienReserverSansDate = baseReserver;
 
 const noteCalendrier =
   source === 'supabase' ? calTr['calendrier.note'] : calTr['calendrier.noteRepli'];
@@ -201,6 +349,9 @@ const cfgCalendrier = {
   plages,
   reserverBase: lienReserverSansDate,
   nomsMois: MOIS_PAR_LANGUE[lang],
+  // Nuits minimum par saison : le script client présélectionne les mêmes dates
+  // que le rendu serveur (aucune divergence après une bascule de mois).
+  saisons: tarifsData.saisons.map((s) => ({ id: s.id, nuits_min: s.nuits_min })),
   t: {
     precedent: calTr['calendrier.precedent'],
     suivant: calTr['calendrier.suivant'],
@@ -210,12 +361,38 @@ const cfgCalendrier = {
     etatOccupe: calTr['calendrier.jour.occupe'],
     etatPartiel: calTr['calendrier.jour.partiel'],
     etatPasse: calTr['calendrier.jour.passe'],
-    choisir: calTr['calendrier.choisirAccessible'],
+    choisir: calTr['calendrier.choisirSejourAccessible'],
+  },
+};
+
+// --- Configuration du bandeau de devis (mêmes entrées que /reserver) --------
+const cfgDevis = {
+  lang,
+  config: devisCfg,
+  capacite: Math.max(1, Number(site.capacite) || 1),
+  reserverBase: baseReserver,
+  s: {
+    perNight: b['booking.perNight'],
+    nights: b['booking.nights'],
+    taxeSejour: b['booking.taxeSejour'],
+    toConfirm: b['booking.toConfirm'],
+    taxeNotCalculable: b['booking.taxeNotCalculable'],
+    minNights: b['booking.minNights'],
+    capacityError: b['booking.capacityError'],
+    invalide: dv['devis.invalide'],
+    mention: dv['devis.mention'],
+    mentionSansTaxe: dv['devis.mentionSansTaxe'],
+    seasonHaute: b['booking.season.haute'],
+    seasonMoyenne: b['booking.season.moyenne'],
+    seasonBasse: b['booking.season.basse'],
   },
 };
 ---
-<Layout lang={lang}>
-  <!-- Hero frais (variante C) -->
+<Layout
+  lang={lang}
+  preloadImage={heroSrcsetAvif ? { srcset: heroSrcsetAvif, sizes: TAILLES_HERO } : null}
+>
+  <!-- Héros : H1 bénéfice + lieu, récit d'accueil et accès direct aux disponibilités -->
   <section class="pt-28 pb-16 px-6">
     <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
       <div>
@@ -223,44 +400,197 @@ const cfgCalendrier = {
           <span class="w-1.5 h-1.5 rounded-full bg-mint-500"></span>
           {tr['hero.badge']}
         </div>
-        <h1 class="text-5xl md:text-6xl font-bold text-ink-900 leading-[1.05] mb-6">
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold text-ink-900 leading-[1.05] mb-6">
           {tr['hero.title']}
         </h1>
         <p class="text-lg text-ink-500 leading-relaxed mb-8 max-w-md">
           {tr['hero.subtitle']}
         </p>
         <div class="flex flex-wrap gap-3">
-          <a href="#dispo" class="bg-mint-500 hover:bg-mint-600 text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]">{tr['hero.cta1']}</a>
+          <a href="#dispo" class="bg-mint-600 hover:bg-mint-700 text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]">{tr['hero.cta1']}</a>
           <a href="#galerie" class="bg-ink-50 hover:bg-ink-100 text-ink-900 font-medium px-6 py-3 rounded-full transition-colors">{tr['hero.cta2']}</a>
           <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}reserver/`} class="bg-white border border-ink-100 hover:bg-ink-50 text-ink-900 font-medium px-6 py-3 rounded-full transition-colors">{tr['nav.reserver']}</a>
           {montrerAppel && appelLien && (
-            <a href={appelLien} class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-6 py-3 rounded-full transition-colors">
+            <a href={appelLien} class="inline-flex items-center gap-2 bg-mint-600 hover:bg-mint-700 text-white font-semibold px-6 py-3 rounded-full transition-colors">
               {tr['contact.appel']}
             </a>
           )}
           {montrerWhatsApp && whatsappLien && (
-            <a href={whatsappLien} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold px-6 py-3 rounded-full transition-colors">
+            <a href={whatsappLien} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-[#0b6b45] hover:bg-[#09523a] text-white font-semibold px-6 py-3 rounded-full transition-colors">
               {tr['contact.whatsapp']}
             </a>
           )}
         </div>
-        <div class="flex gap-8 mt-10 text-sm">
-          <div><p class="text-2xl font-bold text-ink-900">{site.surface_m2} m²</p><p class="text-ink-300">{tr['appart.surface']}</p></div>
-          <div><p class="text-2xl font-bold text-ink-900">{site.capacite}</p><p class="text-ink-300">{tr['appart.capacite']}</p></div>
-          <div><p class="text-2xl font-bold text-ink-900">{site.terrasse_m2} m²</p><p class="text-ink-300">{tr['appart.terrasse']}</p></div>
+        <!-- Prix d'appel : la plus basse des saisons publiées, jamais un montant
+             écrit en dur (content/tarifs.json reste la seule source). -->
+        {prixDepart !== null && (
+          <p class="mt-4 text-sm font-semibold text-ink-700">
+            {tr['direct.prixDepuis'].replace('{0}', String(prixDepart))}
+          </p>
+        )}
+        <p class="mt-6 text-sm font-medium text-mint-700">{tr['hero.reassurance']}</p>
+        <div class="flex flex-wrap gap-x-8 gap-y-4 mt-8 text-sm">
+          <div><p class="text-2xl font-bold text-ink-900">{site.surface_m2} m²</p><p class="text-ink-400">{tr['appart.surface']}</p></div>
+          <div><p class="text-2xl font-bold text-ink-900">{site.capacite}</p><p class="text-ink-400">{tr['appart.capacite']}</p></div>
+          <div><p class="text-2xl font-bold text-ink-900">{site.terrasse_m2} m²</p><p class="text-ink-400">{tr['appart.terrasse']}</p></div>
+          {distancePlage !== undefined && (
+            <div><p class="text-2xl font-bold text-ink-900">{fmtDist(distancePlage)}</p><p class="text-ink-400">{tr['hero.stat.plage']}</p></div>
+          )}
         </div>
       </div>
       <div class="relative">
         <div class="aspect-[4/5] rounded-[2rem] overflow-hidden shadow-[0_24px_60px_rgba(26,31,54,0.12)]">
-          <img src="/gruissan-location/images/hero.svg" class="w-full h-full object-cover" alt={tr['hero.imageAlt']} />
+          <!-- Photographie réelle de l'appartement (séjour), recadrée en 4:5 par
+               scripts/build-images.mjs. `fetchpriority="high"` : c'est l'image
+               LCP de la page, déjà préchargée par le layout. -->
+          <picture class="block w-full h-full">
+            <source type="image/avif" srcset={heroSrcsetAvif} sizes={TAILLES_HERO} />
+            <source type="image/webp" srcset={heroSrcsetWebp} sizes={TAILLES_HERO} />
+            <img
+              src={heroSrc}
+              srcset={heroSrcsetWebp}
+              sizes={TAILLES_HERO}
+              width={heroDimensions.largeur}
+              height={heroDimensions.hauteur}
+              alt={tr['hero.imageAlt']}
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+              class="w-full h-full object-cover"
+            />
+          </picture>
         </div>
-        {montrerAvis && (
+        {montrerAvis && preuveSociale && (
           <div class="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-[0_8px_24px_rgba(26,31,54,0.12)] p-4 flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-mint-100 flex items-center justify-center text-mint-600 text-xl">★</div>
-            <div><p class="font-bold text-ink-900 text-sm">{moyenneAvis} / 5</p><p class="text-xs text-ink-300">{tr['avis.title']}</p></div>
+            <div>
+              <p class="font-bold text-ink-900 text-sm">{preuveSociale.affichee} / 5</p>
+              <p class="text-xs text-ink-400">{preuveSociale.volume} {tr['avis.nb']}</p>
+            </div>
           </div>
         )}
       </div>
+    </div>
+
+    <!-- Devis instantané : dates + voyageurs → prix, sans changer de page.
+         Refonte volet 3 : l'audit relevait qu'il fallait ouvrir le calendrier
+         PUIS une page de formulaire pour voir un montant. Le prix est chiffré
+         par src/lib/devis-site.ts, la même construction que /reserver. -->
+    <form
+      id="devis-form"
+      class="max-w-6xl mx-auto mt-12 bg-white rounded-3xl border border-ink-100 shadow-[0_8px_24px_rgba(26,31,54,0.08)] p-6 md:p-8"
+      aria-label={dv['devis.aria.formulaire']}
+    >
+      <div class="grid gap-5 lg:grid-cols-[1fr_1fr_auto_auto_auto] lg:items-end">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5" for="devis-arrivee">
+            {b['booking.checkin']}
+          </label>
+          <input
+            id="devis-arrivee"
+            name="arrivee"
+            type="date"
+            min={aujourdHui}
+            value={sejourDefaut?.arrivee ?? ''}
+            class="w-full rounded-xl border border-ink-200 px-4 py-2.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5" for="devis-depart">
+            {b['booking.checkout']}
+          </label>
+          <input
+            id="devis-depart"
+            name="depart"
+            type="date"
+            min={sejourDefaut?.arrivee ?? aujourdHui}
+            value={sejourDefaut?.depart ?? ''}
+            class="w-full rounded-xl border border-ink-200 px-4 py-2.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5" for="devis-adultes">
+            {b['booking.adults']}
+          </label>
+          <select
+            id="devis-adultes"
+            name="adultes"
+            class="w-full rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+          >
+            {Array.from({ length: Math.max(1, Number(site.capacite) || 1) }, (_, i) => i + 1).map((n) => (
+              <option value={n} selected={n === adultesDefaut}>{n}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5" for="devis-mineurs">
+            {b['booking.minors']}
+          </label>
+          <select
+            id="devis-mineurs"
+            name="mineurs"
+            class="w-full rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+          >
+            {Array.from({ length: Math.max(1, Number(site.capacite) || 1) + 1 }, (_, i) => i).map((n) => (
+              <option value={n} selected={n === 0}>{n}</option>
+            ))}
+          </select>
+        </div>
+        <div class="lg:text-right">
+          <p class="text-xs font-semibold uppercase tracking-wider text-ink-400 mb-1.5">{b['booking.total']}</p>
+          <p data-devis-total class="text-3xl font-bold text-mint-600 tabular-nums">
+            {devisDefaut ? fmtPrix.format(devisDefaut.total) : '—'}
+          </p>
+          <p data-devis-nuits class="text-xs text-ink-400 tabular-nums">
+            {devisDefaut ? `${devisDefaut.nights} ${b['booking.nights']}` : ''}
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <p data-devis-detail class="text-sm text-ink-500" role="status" aria-live="polite">
+          {detailDefaut}
+        </p>
+        <a
+          data-devis-cta
+          href={
+            sejourDefaut
+              ? `${baseReserver}?arrivee=${sejourDefaut.arrivee}&depart=${sejourDefaut.depart}`
+              : baseReserver
+          }
+          class="bg-mint-600 hover:bg-mint-700 text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]"
+        >
+          {dv['devis.cta']}
+        </a>
+      </div>
+      <p data-devis-mention class="mt-2 text-xs text-ink-400">{mentionDefaut}</p>
+    </form>
+  </section>
+
+  <!-- Récit d'accueil : qui loue, comment se passe l'échange, et où se situe la maison -->
+  <section id="accueil" class="py-16 px-6 bg-sky-50 scroll-mt-16">
+    <div class="max-w-6xl mx-auto grid lg:grid-cols-[1.15fr_1fr] gap-12 items-start">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['accueil.tag']}</p>
+        <h2 class="text-4xl font-bold text-ink-900 mb-6">{tr['accueil.title']}</h2>
+        <p class="text-ink-700 leading-relaxed">{tr['accueil.texte1']}</p>
+        <p class="mt-4 text-ink-700 leading-relaxed">{tr['accueil.texte2']}</p>
+      </div>
+      <ul class="space-y-4">
+        {[
+          { titre: tr['accueil.point1.titre'], detail: tr['accueil.point1.detail'] },
+          { titre: tr['accueil.point2.titre'], detail: tr['accueil.point2.detail'] },
+          { titre: tr['accueil.point3.titre'], detail: tr['accueil.point3.detail'] },
+        ].map((point) => (
+          <li class="bg-white rounded-2xl p-6 border border-sky-100 shadow-card">
+            <div class="flex items-center gap-2.5 mb-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-mint-500" aria-hidden="true"></span>
+              <p class="font-semibold text-ink-900">{point.titre}</p>
+            </div>
+            <p class="text-sm text-ink-500 leading-relaxed">{point.detail}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 
@@ -282,45 +612,6 @@ const cfgCalendrier = {
           <div class="bg-white rounded-2xl p-6 text-center border border-ink-100 shadow-card hover:shadow-card-hover transition-shadow">
             <p class="text-3xl font-bold text-mint-600 tabular-nums">{item.val}</p>
             <p class="text-xs text-ink-500 mt-2 uppercase tracking-wider">{item.label}</p>
-          </div>
-        ))}
-      </div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.vueMer']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.vueMerDetail']}</p></div>
-        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">❄️</div><p class="font-semibold text-ink-900">{tr['appart.equip.clim']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.climDetail']}</p></div>
-        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">📶</div><p class="font-semibold text-ink-900">{tr['appart.equip.wifi']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.wifiDetail']}</p></div>
-        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
-        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🧺</div><p class="font-semibold text-ink-900">{tr['appart.equip.linge']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.lingeDetail']}</p></div>
-        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🛏️</div><p class="font-semibold text-ink-900">{tr['appart.chambres']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.couchages']}</p></div>
-        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🍳</div><p class="font-semibold text-ink-900">{tr['appart.equip.cuisine']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.cuisineDetail']}</p></div>
-        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- À proximité -->
-  <section id="proxi" class="py-16 px-6 bg-sky-50 scroll-mt-16">
-    <div class="max-w-6xl mx-auto">
-      <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['proxi.subtitle']}</p>
-      <h2 class="text-4xl font-bold text-ink-900 tracking-tight mb-10">{tr['proxi.title']}</h2>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {proxiData.points.map((p) => (
-          <div class="bg-white rounded-2xl p-7 border border-sky-100 shadow-card hover:shadow-card-hover transition-shadow flex flex-col">
-            <p class="text-xl font-bold text-ink-900 leading-tight">{p.nom[lang]}</p>
-            <p class="mt-2 text-sm text-ink-500 mb-6">{p.detail[lang]}</p>
-            <div class="mt-auto space-y-2.5 text-sm">
-              {[
-                { icon: '🚶', val: p.routes.walking.duration_min, dist: p.routes.walking.distance_m },
-                { icon: '🚲', val: p.routes.cycling.duration_min, dist: p.routes.cycling.distance_m },
-                { icon: '🚗', val: p.routes.driving.duration_min, dist: p.routes.driving.distance_m },
-              ].map((r) => (
-                <p class="flex items-center gap-3">
-                  <span aria-hidden="true" class="text-base">{r.icon}</span>
-                  <span class="text-mint-600 font-semibold tabular-nums">{r.val} min</span>
-                  <span class="text-ink-500 tabular-nums">{fmtDist(r.dist)}</span>
-                </p>
-              ))}
-            </div>
           </div>
         ))}
       </div>
@@ -363,15 +654,28 @@ const cfgCalendrier = {
               {groupe.photos.map((photo) => {
                 const index = photosVisionneuse.findIndex((p) => p.src === photo.src);
                 const legende = legendePhoto(photo, lang);
+                const variante = variantesParSrc.get(photo.src);
+                const repli = variante ? urlSource(variante.image, 'webp') : '';
                 return (
                   <figure class="group relative rounded-3xl overflow-hidden aspect-[4/3] bg-sky-100 shadow-card hover:shadow-card-hover transition-shadow">
-                    <img
-                      src={photo.src}
-                      alt={legende}
-                      loading="lazy"
-                      data-photo-index={index >= 0 ? index : undefined}
-                      class="galerie-photo w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+                    {variante && (
+                      <picture class="block w-full h-full">
+                        <source type="image/avif" srcset={variante.srcsetAvif} sizes={TAILLES_GALERIE} />
+                        <source type="image/webp" srcset={variante.srcsetWebp} sizes={TAILLES_GALERIE} />
+                        <img
+                          src={repli}
+                          srcset={variante.srcsetWebp}
+                          sizes={TAILLES_GALERIE}
+                          width={variante.largeur}
+                          height={variante.hauteur}
+                          alt={legende}
+                          loading="lazy"
+                          decoding="async"
+                          data-photo-index={index >= 0 ? index : undefined}
+                          class="galerie-photo w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </picture>
+                    )}
                     <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-900/80 to-transparent p-5 pt-12">
                       <p class="text-sm text-white">{legende}</p>
                     </figcaption>
@@ -422,12 +726,23 @@ const cfgCalendrier = {
       </svg>
     </button>
     <figure class="relative max-w-5xl w-full flex flex-col items-center gap-4">
-      <img
-        data-visionneuse-image
-        src={photosVisionneuse[0]?.src ?? ''}
-        alt={photosVisionneuse[0] ? legendePhoto(photosVisionneuse[0], lang) : ''}
-        class="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain shadow-card-hover"
-      />
+      <!-- Le plein écran charge la même photo que la galerie : le navigateur
+           réutilise la variante déjà en cache quand la taille demandée est la
+           même. `rendre()` met à jour les deux `srcset` à chaque navigation. -->
+      <picture>
+        <source data-visionneuse-source type="image/avif" srcset={photosVisionneuse[0]?.srcsetAvif ?? ''} sizes={TAILLES_VISIONNEUSE} />
+        <img
+          data-visionneuse-image
+          src={photosVisionneuse[0] ? urlSource(photosVisionneuse[0].image, 'webp') : ''}
+          srcset={photosVisionneuse[0]?.srcsetWebp ?? ''}
+          sizes={TAILLES_VISIONNEUSE}
+          width={photosVisionneuse[0]?.largeur ?? 0}
+          height={photosVisionneuse[0]?.hauteur ?? 0}
+          alt={photosVisionneuse[0] ? legendePhoto(photosVisionneuse[0], lang) : ''}
+          decoding="async"
+          class="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain shadow-card-hover"
+        />
+      </picture>
       <figcaption class="text-center">
         <p class="text-ink-300 text-xs uppercase tracking-wider" data-visionneuse-categorie></p>
         <p class="mt-1 text-white" data-visionneuse-legende></p>
@@ -446,8 +761,284 @@ const cfgCalendrier = {
     </button>
   </div>
 
+  <!-- Cas d'usage : le même appartement vécu en couple ou en famille -->
+  <section id="usages" class="py-16 px-6 bg-sky-50 scroll-mt-16">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['usages.tag']}</p>
+        <h2 class="text-4xl font-bold text-ink-900 mb-4">{tr['usages.title']}</h2>
+        <p class="text-ink-500">{tr['usages.texte']}</p>
+      </div>
+      <div class="grid md:grid-cols-2 gap-6">
+        {usagesCartes.map((carte) => (
+          <div class="rounded-3xl p-8 bg-mint-50 border border-mint-100 flex flex-col">
+            <h3 class="text-2xl font-bold text-ink-900">{carte.titre}</h3>
+            <p class="mt-3 text-ink-500 leading-relaxed">{carte.desc}</p>
+            <ul class="mt-6 space-y-2.5 text-sm text-ink-700">
+              {carte.points.map((point) => (
+                <li class="flex items-start gap-3">
+                  <svg class="w-4 h-4 mt-0.5 text-mint-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="mt-10 text-center">
+        <a href="#dispo" class="inline-block bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]">{tr['usages.cta']}</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Équipements et confort : ce que le locataire trouve sur place -->
+  <section id="equipements" class="py-16 px-6 scroll-mt-16">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['equip.tag']}</p>
+        <h2 class="text-4xl font-bold text-ink-900 mb-4">{tr['equip.title']}</h2>
+        <p class="text-ink-500">{tr['equip.texte']}</p>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.vueMer']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.vueMerDetail']}</p></div>
+        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">❄️</div><p class="font-semibold text-ink-900">{tr['appart.equip.clim']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.climDetail']}</p></div>
+        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">📶</div><p class="font-semibold text-ink-900">{tr['appart.equip.wifi']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.wifiDetail']}</p></div>
+        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🚗</div><p class="font-semibold text-ink-900">{tr['appart.equip.parking']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.parkingDetail']}</p></div>
+        <div class="bg-sky-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🧺</div><p class="font-semibold text-ink-900">{tr['appart.equip.linge']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.lingeDetail']}</p></div>
+        <div class="bg-mint-50 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🛏️</div><p class="font-semibold text-ink-900">{tr['appart.chambres']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.couchages']}</p></div>
+        <div class="bg-blush-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🍳</div><p class="font-semibold text-ink-900">{tr['appart.equip.cuisine']}</p><p class="text-xs text-ink-500 mt-1">{tr['appart.equip.cuisineDetail']}</p></div>
+        <div class="bg-amber-100 rounded-2xl p-6 text-center"><div class="text-3xl mb-2" aria-hidden="true">🌊</div><p class="font-semibold text-ink-900">{tr['appart.equip.plage']}</p><p class="text-xs text-ink-500 mt-1">{distancePlage ? fmtDist(distancePlage) : ''}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- À proximité -->
+  <section id="proxi" class="py-16 px-6 bg-sky-50 scroll-mt-16">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['proxi.subtitle']}</p>
+      <h2 class="text-4xl font-bold text-ink-900 tracking-tight">{tr['proxi.title']}</h2>
+
+      <div class="mt-10 grid lg:grid-cols-2 gap-6 items-stretch">
+        <div class="bg-white rounded-3xl p-7 border border-sky-100">
+          <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['proxi.adresse.titre']}</p>
+          <p class="text-xl font-bold text-ink-900 leading-tight">{site.adresse_ligne}</p>
+          <p class="mt-1 text-sm text-ink-500">{site.code_postal} {site.ville} · {site.region}</p>
+          <ul class="mt-6 space-y-2.5 text-sm">
+            {distancesCles.map((point) => (
+              <li class="flex items-center justify-between gap-4">
+                <span class="text-ink-700">{point.nom[lang]}</span>
+                <span class="text-mint-600 font-semibold tabular-nums">{point.routes.walking.duration_min} min · {fmtDist(point.routes.walking.distance_m)}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-6 text-sm text-ink-500 leading-relaxed">{tr['proxi.carte.note']}</p>
+          {carteLien && (
+            <a href={carteLien} target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center gap-2 text-mint-600 font-semibold hover:text-mint-700 transition-colors">
+              {tr['proxi.carte.lien']} →
+            </a>
+          )}
+        </div>
+        {carteUrl && (
+          <div class="rounded-3xl overflow-hidden border border-sky-100 bg-white min-h-[320px]">
+            <iframe
+              src={carteUrl}
+              title={tr['proxi.carte.titre']}
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              class="w-full h-full min-h-[320px] border-0"
+            ></iframe>
+          </div>
+        )}
+      </div>
+
+      <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {proxiData.points.map((p) => (
+          <div class="bg-white rounded-2xl p-7 border border-sky-100 shadow-card hover:shadow-card-hover transition-shadow flex flex-col">
+            <p class="text-xl font-bold text-ink-900 leading-tight">{p.nom[lang]}</p>
+            <p class="mt-2 text-sm text-ink-500 mb-6">{p.detail[lang]}</p>
+            <div class="mt-auto space-y-2.5 text-sm">
+              {[
+                { icon: '🚶', val: p.routes.walking.duration_min, dist: p.routes.walking.distance_m },
+                { icon: '🚲', val: p.routes.cycling.duration_min, dist: p.routes.cycling.distance_m },
+                { icon: '🚗', val: p.routes.driving.duration_min, dist: p.routes.driving.distance_m },
+              ].map((r) => (
+                <p class="flex items-center gap-3">
+                  <span aria-hidden="true" class="text-base">{r.icon}</span>
+                  <span class="text-mint-600 font-semibold tabular-nums">{r.val} min</span>
+                  <span class="text-ink-500 tabular-nums">{fmtDist(r.dist)}</span>
+                </p>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Pourquoi réserver en direct : sans commission, contact direct, flexibilité -->
+  <section id="direct" class="py-20 px-6 bg-ink-900 text-white scroll-mt-16">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-xs uppercase tracking-widest text-mint-400 font-semibold mb-3">{tr['direct.tag']}</p>
+      <h2 class="text-4xl font-bold mb-4">{tr['direct.title']}</h2>
+      <p class="max-w-2xl text-lg leading-relaxed text-ink-300">{tr['direct.texte']}</p>
+      <div class="mt-10 grid md:grid-cols-3 gap-5">
+        {[
+          { titre: tr['direct.sansCommission.titre'], detail: tr['direct.sansCommission.detail'] },
+          { titre: tr['direct.contact.titre'], detail: tr['direct.contact.detail'] },
+          { titre: tr['direct.flexibilite.titre'], detail: tr['direct.flexibilite.detail'] },
+        ].map((argument) => (
+          <div class="rounded-3xl p-7 bg-white/5 ring-1 ring-white/10">
+            <p class="font-semibold text-white">{argument.titre}</p>
+            <p class="mt-2 text-sm text-ink-300 leading-relaxed">{argument.detail}</p>
+          </div>
+        ))}
+      </div>
+      <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+        <a href="#dispo" class="bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors">{tr['direct.cta']}</a>
+        {prixDepart !== null && (
+          <p class="font-semibold text-white">
+            {tr['direct.prixDepuis'].replace('{0}', String(prixDepart))}
+            <span class="mt-1 block text-sm font-normal text-ink-300">{tr['direct.prixNote']}</span>
+          </p>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- Disponibilités -->
+  <section id="dispo" class="py-20 px-6 bg-mint-50 scroll-mt-16">
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center mb-10">
+        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['dispo.subtitle']}</p>
+        <h2 class="text-4xl font-bold text-ink-900">{tr['dispo.title']}</h2>
+      </div>
+      <div class="bg-white rounded-3xl p-6 md:p-8 shadow-[0_8px_24px_rgba(26,31,54,0.06)]">
+        <div class="flex items-center justify-between mb-6">
+          <button
+            type="button"
+            data-cal-precedent
+            aria-label={calTr['calendrier.precedent']}
+            class="w-11 h-11 shrink-0 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+          <div class="flex items-center gap-3">
+            <label for="cal-mois" class="text-sm font-medium text-ink-700">{calTr['calendrier.label.mois']}</label>
+            <select
+              id="cal-mois"
+              name="mois"
+              data-cal-select
+              class="min-h-11 rounded-2xl border border-ink-100 bg-white px-4 py-2.5 text-sm font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+            >
+              {moisOptions.map((slug) => (
+                <option value={slug} selected={slug === slugMoisCourant}>
+                  {libelleMois(slug)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            data-cal-suivant
+            aria-label={calTr['calendrier.suivant']}
+            class="w-11 h-11 shrink-0 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
+          >
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+
+        <h3 id="cal-mois-titre" data-cal-titre class="mb-2 font-bold text-xl text-ink-900">
+          {libelleMois(slugMoisCourant)}
+        </h3>
+        <p data-cal-nuits class="mt-2 text-sm font-medium text-ink-500" role="status">
+          {moisCourant.nuitsLibres > 0
+            ? calTr['calendrier.nuitsLibres'].replace('{0}', String(moisCourant.nuitsLibres))
+            : calTr['calendrier.aucunLibre']}
+        </p>
+        <p data-cal-note class="mt-2 max-w-3xl text-sm text-ink-500">{noteCalendrier}</p>
+
+        <div
+          class="mt-8 overflow-x-auto rounded-2xl border border-ink-100 bg-white"
+          role="region"
+          tabindex="0"
+          aria-label={calTr['calendrier.aria.table']}
+        >
+          <table class="w-full min-w-[560px] border-collapse">
+            <caption class="sr-only">{calTr['calendrier.aria.table']}</caption>
+            <thead class="bg-ink-50">
+              <tr>
+                {entetesSemaine.map((e) => (
+                  <th scope="col" abbr={e.long} class="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider text-ink-400">
+                    {e.court}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-ink-100" data-cal-corps>
+              {semaines.map((semaine) => (
+                <tr>
+                  {semaine.map((iso) => {
+                    if (!iso) {
+                      return <td class="h-14 border-l border-ink-100 bg-ink-50/50" aria-hidden="true"></td>;
+                    }
+                    const j = joursParIso.get(iso)!;
+                    const classe = [
+                      'flex h-14 items-center justify-center border-l border-ink-100 text-sm tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-400',
+                      j.weekend ? 'font-semibold' : '',
+                      classeEtat[j.etat],
+                      j.passe ? 'opacity-40' : '',
+                      iso === aujourdHui ? 'ring-2 ring-inset ring-mint-500' : '',
+                    ].join(' ');
+                    return (
+                      <td class="p-0">
+                        {j.plageLibre ? (
+                          <a href={lienReserver(j)} class={classe}>
+                            <span aria-hidden="true">{j.jour}</span>
+                            <span class="sr-only">{texteAccessible(j)}</span>
+                          </a>
+                        ) : (
+                          <span class:list={[classe, 'cursor-default']}>
+                            <span aria-hidden="true">{j.jour}</span>
+                            <span class="sr-only">{texteAccessible(j)}</span>
+                          </span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <p class="text-sm font-semibold text-ink-900">{calTr['calendrier.legende.titre']}</p>
+          {legendes.map((l) => (
+            <p class="flex items-center gap-2 text-sm text-ink-500">
+              <span class={`inline-block h-3.5 w-3.5 rounded-full ring-1 ${l.classe}`} aria-hidden="true"></span>
+              {l.libelle}
+            </p>
+          ))}
+          <p class="flex items-center gap-2 text-sm text-ink-500">
+            <span class="inline-block h-3.5 w-3.5 rounded-full ring-2 ring-mint-500" aria-hidden="true"></span>
+            {calTr['calendrier.aujourdHui']}
+          </p>
+        </div>
+
+        <a
+          href={lienReserverSansDate}
+          class="inline-block mt-10 bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]"
+        >
+          {tr['dispo.contact']}
+        </a>
+      </div>
+    </div>
+  </section>
+
   <!-- Tarifs -->
-  <section id="tarifs" class="py-20 px-6 scroll-mt-16">
+  <section id="tarifs" class="py-20 px-6 bg-sky-50 scroll-mt-16">
     <div class="max-w-6xl mx-auto">
       <div class="text-center max-w-2xl mx-auto mb-12">
         <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['tarifs.subtitle']}</p>
@@ -463,18 +1054,18 @@ const cfgCalendrier = {
             ? 'bg-white/20'
             : saison.id === 'basse'
               ? 'bg-sky-100 text-sky-600'
-              : 'bg-amber-100 text-amber-600';
+              : 'bg-amber-100 text-amber-800';
           const classeLibelle = miseEnAvant
             ? 'text-white'
             : saison.id === 'basse'
               ? 'text-sky-600'
-              : 'text-amber-600';
+              : 'text-amber-800';
           return (
           <div
             class:list={[
               'rounded-3xl p-8 flex flex-col transition-shadow',
               miseEnAvant
-                ? 'bg-gradient-to-br from-mint-500 to-sky-500 text-white shadow-[0_16px_40px_rgba(16,185,129,0.25)] md:scale-105'
+                ? 'bg-gradient-to-br from-mint-700 to-sky-600 text-white shadow-[0_16px_40px_rgba(4,120,87,0.28)] md:scale-105'
                 : 'bg-white border border-sky-100 shadow-card hover:shadow-card-hover',
             ]}
           >
@@ -487,19 +1078,19 @@ const cfgCalendrier = {
             <p class="text-4xl font-bold mb-1">
               {saison.prix_semaine} €
             </p>
-            <p class:list={['text-xs mb-6', miseEnAvant ? 'text-white/70' : 'text-ink-300']}>
+            <p class:list={['text-xs mb-6', miseEnAvant ? 'text-mint-100' : 'text-ink-400']}>
               {tr['tarifs.parSemaine']}
             </p>
-            <ul class:list={['space-y-2 text-sm mb-6', miseEnAvant ? 'text-white/90' : 'text-ink-500']}>
+            <ul class:list={['space-y-2 text-sm mb-6', miseEnAvant ? 'text-white' : 'text-ink-500']}>
               <li>✓ {tr['tarifs.inclus.voyageurs']}</li>
               <li>✓ {tr['tarifs.inclus.wifiClim']}</li>
               <li>✓ {tr['tarifs.inclus.linge']}</li>
               {miseEnAvant && <li>✓ {tr['tarifs.inclus.pack']}</li>}
             </ul>
-            <p class:list={['mt-3 text-sm', miseEnAvant ? 'text-white/70' : 'text-ink-500']}>
+            <p class:list={['mt-3 text-sm', miseEnAvant ? 'text-mint-100' : 'text-ink-500']}>
               {saison.prix_nuit_min} € {tr['tarifs.parNuit']} · {saison.nuits_min} {tr['tarifs.nuitsMin']}
             </p>
-            <p class:list={['mt-5 pt-5 text-sm border-t', miseEnAvant ? 'border-white/20 text-white/80' : 'border-ink-100 text-ink-500 italic']}>
+            <p class:list={['mt-5 pt-5 text-sm border-t', miseEnAvant ? 'border-white/40 text-white' : 'border-ink-100 text-ink-500 italic']}>
               {libelleTarif(saison.note_i18n, lang) || saison.note}
             </p>
             {miseEnAvant && (
@@ -544,131 +1135,6 @@ const cfgCalendrier = {
     </div>
   </section>
 
-  <!-- Disponibilités -->
-  <section id="dispo" class="py-20 px-6 bg-mint-50 scroll-mt-16">
-    <div class="max-w-4xl mx-auto">
-      <div class="text-center mb-10">
-        <p class="text-xs uppercase tracking-widest text-mint-600 font-semibold mb-3">{tr['dispo.subtitle']}</p>
-        <h2 class="text-4xl font-bold text-ink-900">{tr['dispo.title']}</h2>
-      </div>
-      <div class="bg-white rounded-3xl p-6 md:p-8 shadow-[0_8px_24px_rgba(26,31,54,0.06)]">
-        <div class="flex items-center justify-between mb-6">
-          <button
-            type="button"
-            data-cal-precedent
-            aria-label={calTr['calendrier.precedent']}
-            class="w-10 h-10 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
-          >
-            <span aria-hidden="true">‹</span>
-          </button>
-          <div class="flex items-center gap-3">
-            <label for="cal-mois" class="text-sm font-medium text-ink-700">{calTr['calendrier.label.mois']}</label>
-            <select
-              id="cal-mois"
-              name="mois"
-              data-cal-select
-              class="rounded-2xl border border-ink-100 bg-white px-4 py-2.5 text-sm font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
-            >
-              {moisOptions.map((slug) => (
-                <option value={slug} selected={slug === slugMoisCourant}>
-                  {libelleMois(slug)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            data-cal-suivant
-            aria-label={calTr['calendrier.suivant']}
-            class="w-10 h-10 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
-          >
-            <span aria-hidden="true">›</span>
-          </button>
-        </div>
-
-        <h3 id="cal-mois-titre" data-cal-titre class="mb-2 font-bold text-xl text-ink-900">
-          {libelleMois(slugMoisCourant)}
-        </h3>
-        <p data-cal-nuits class="mt-2 text-sm font-medium text-ink-500" role="status">
-          {moisCourant.nuitsLibres > 0
-            ? calTr['calendrier.nuitsLibres'].replace('{0}', String(moisCourant.nuitsLibres))
-            : calTr['calendrier.aucunLibre']}
-        </p>
-        <p data-cal-note class="mt-2 max-w-3xl text-sm text-ink-500">{noteCalendrier}</p>
-
-        <div class="mt-8 overflow-x-auto rounded-2xl border border-ink-100 bg-white">
-          <table class="w-full min-w-[560px] border-collapse">
-            <caption class="sr-only">{calTr['calendrier.aria.table']}</caption>
-            <thead class="bg-ink-50">
-              <tr>
-                {entetesSemaine.map((e) => (
-                  <th scope="col" abbr={e.long} class="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider text-ink-400">
-                    {e.court}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-ink-100" data-cal-corps>
-              {semaines.map((semaine) => (
-                <tr>
-                  {semaine.map((iso) => {
-                    if (!iso) {
-                      return <td class="h-14 border-l border-ink-100 bg-ink-50/50" aria-hidden="true"></td>;
-                    }
-                    const j = joursParIso.get(iso)!;
-                    const classe = [
-                      'flex h-14 items-center justify-center border-l border-ink-100 text-sm tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-400',
-                      j.weekend ? 'font-semibold' : '',
-                      classeEtat[j.etat],
-                      j.passe ? 'opacity-40' : '',
-                      iso === aujourdHui ? 'ring-2 ring-inset ring-mint-500' : '',
-                    ].join(' ');
-                    return (
-                      <td class="p-0">
-                        {j.plageLibre ? (
-                          <a href={lienReserver(j.plageLibre)} class={classe}>
-                            <span aria-hidden="true">{j.jour}</span>
-                            <span class="sr-only">{texteAccessible(j)}</span>
-                          </a>
-                        ) : (
-                          <span class:list={[classe, 'cursor-default']}>
-                            <span aria-hidden="true">{j.jour}</span>
-                            <span class="sr-only">{texteAccessible(j)}</span>
-                          </span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <p class="text-sm font-semibold text-ink-900">{calTr['calendrier.legende.titre']}</p>
-          {legendes.map((l) => (
-            <p class="flex items-center gap-2 text-sm text-ink-500">
-              <span class={`inline-block h-3.5 w-3.5 rounded-full ring-1 ${l.classe}`} aria-hidden="true"></span>
-              {l.libelle}
-            </p>
-          ))}
-          <p class="flex items-center gap-2 text-sm text-ink-500">
-            <span class="inline-block h-3.5 w-3.5 rounded-full ring-2 ring-mint-500" aria-hidden="true"></span>
-            {calTr['calendrier.aujourdHui']}
-          </p>
-        </div>
-
-        <a
-          href={lienReserverSansDate}
-          class="inline-block mt-10 bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]"
-        >
-          {tr['dispo.contact']}
-        </a>
-      </div>
-    </div>
-  </section>
-
   <!-- Guide -->
   <section id="guide" class="py-20 px-6 scroll-mt-16">
     <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
@@ -678,9 +1144,14 @@ const cfgCalendrier = {
         <p class="text-ink-500 leading-relaxed mb-8">
           {tr['guide.teaser.desc']}
         </p>
-        <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}guide/`} class="inline-flex items-center gap-2 text-mint-600 font-semibold hover:text-mint-700 transition-colors">
-          {tr['nav.guide']} →
-        </a>
+        <div class="flex flex-wrap gap-x-8 gap-y-3">
+          <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}guide/`} class="inline-flex items-center gap-2 text-mint-600 font-semibold hover:text-mint-700 transition-colors">
+            {tr['nav.guide']} →
+          </a>
+          <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}acces/`} class="inline-flex items-center gap-2 text-ink-700 font-semibold hover:text-ink-900 transition-colors">
+            {tr['nav.acces']} →
+          </a>
+        </div>
       </div>
       <div class="grid grid-cols-2 gap-4">
         <div class="bg-sky-50 rounded-3xl p-6"><p class="font-bold text-ink-900 mb-1">{tr['guide.teaser.checkin']}</p><p class="text-sm text-ink-500">{tr['guide.teaser.checkinDetail']}</p></div>
@@ -700,8 +1171,8 @@ const cfgCalendrier = {
         <p class="text-ink-500 text-lg leading-relaxed max-w-2xl">{tr['avis.subtitle']}</p>
         <div class="mt-8 flex items-baseline gap-3">
           <span class="sr-only">{tr['avis.moyenne']}</span>
-          <span class="text-5xl font-bold text-ink-900 tabular-nums">{moyenneAvis}</span>
-          <span class="text-ink-500">/ 5 · {avisAffiches.length} {tr['avis.nb']}</span>
+          <span class="text-5xl font-bold text-ink-900 tabular-nums">{preuveSociale?.affichee}</span>
+          <span class="text-ink-500">/ 5 · {preuveSociale?.volume} {tr['avis.nb']}</span>
         </div>
         <div class="mt-8 grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {avisAffiches.map((avis) => (
@@ -725,7 +1196,7 @@ const cfgCalendrier = {
           ))}
         </div>
       </div>
-      <script type="application/ld+json" set:html={jsonLd(avisJsonLd(avisListe, lang, site.nom))} />
+      <script type="application/ld+json" set:html={jsonLd(avisJsonLd(avisListe, lang, site.nom, aujourdHui))} />
     </section>
   )}
 
@@ -779,7 +1250,12 @@ const cfgCalendrier = {
           {tr['annulation.modele']}
         </p>
       )}
-      <div class="mt-10 overflow-x-auto rounded-3xl border border-ink-700">
+      <div
+        class="mt-10 overflow-x-auto rounded-3xl border border-ink-700"
+        role="region"
+        tabindex="0"
+        aria-label={tr['annulation.title']}
+      >
         <table class="w-full text-left text-sm min-w-[520px]">
           <caption class="sr-only">{tr['annulation.title']}</caption>
           <thead class="bg-ink-800 text-ink-100/80">
@@ -809,7 +1285,7 @@ const cfgCalendrier = {
       <p class="mt-4 max-w-3xl text-sm text-ink-300 leading-relaxed">
         {annulationData.explications[lang]}
       </p>
-      <a href="#contact" class="inline-block mt-10 bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors">
+      <a href="#contact" class="inline-block mt-10 bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors">
         {tr['annulation.contact']}
       </a>
     </div>
@@ -834,22 +1310,22 @@ const cfgCalendrier = {
           <div class="grid md:grid-cols-2 gap-4">
             <div>
               <label for="nom" class="sr-only">{tr['contact.nom']}</label>
-              <input id="nom" name="nom" required placeholder={tr['contact.nom']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+              <input id="nom" name="nom" required placeholder={tr['contact.nom']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-200 focus:outline-none focus:border-mint-400 text-white" />
             </div>
             <div>
               <label for="email" class="sr-only">{tr['contact.email']}</label>
-              <input id="email" name="email" type="email" required placeholder={tr['contact.email']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+              <input id="email" name="email" type="email" required placeholder={tr['contact.email']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-200 focus:outline-none focus:border-mint-400 text-white" />
             </div>
           </div>
           <div>
             <label for="dates" class="sr-only">{tr['contact.dates']}</label>
-            <input id="dates" name="dates" placeholder={tr['contact.datesPlaceholder']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+            <input id="dates" name="dates" placeholder={tr['contact.datesPlaceholder']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-200 focus:outline-none focus:border-mint-400 text-white" />
           </div>
           <div>
             <label for="message" class="sr-only">{tr['contact.message']}</label>
-            <textarea id="message" name="message" rows="4" required placeholder={tr['contact.message']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white"></textarea>
+            <textarea id="message" name="message" rows="4" required placeholder={tr['contact.message']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-200 focus:outline-none focus:border-mint-400 text-white"></textarea>
           </div>
-          <button type="submit" class="w-full bg-mint-500 hover:bg-mint-600 text-white font-semibold py-3.5 rounded-full transition-colors">
+          <button type="submit" class="w-full bg-mint-600 hover:bg-mint-700 text-white font-semibold py-3.5 rounded-full transition-colors">
             {tr['contact.envoyer']}
           </button>
           <p id="contact-msg" role="status" aria-live="polite" class="hidden text-sm rounded-2xl px-4 py-3"></p>
@@ -896,13 +1372,14 @@ const cfgCalendrier = {
     </div>
   </section>
 
-  <script define:vars={{ photosVisionneuse, lang, titresPieces, visionneuseTr: visionneuseTraductions(lang) }}>
+  <script define:vars={{ photosVisionneuse: photosVisionneuseVue, lang, titresPieces, visionneuseTr: visionneuseTraductions(lang) }}>
     // Visionneuse plein écran : ouverture au clic, navigation clavier
     // (Échap pour fermer, flèches pour naviguer), focus conservé dans la boîte.
     (() => {
       const boite = document.getElementById('visionneuse');
       if (!boite || !photosVisionneuse.length) return;
       const image = boite.querySelector('[data-visionneuse-image]');
+      const sourceAvif = boite.querySelector('[data-visionneuse-source]');
       const legende = boite.querySelector('[data-visionneuse-legende]');
       const categorie = boite.querySelector('[data-visionneuse-categorie]');
       const compteur = boite.querySelector('[data-visionneuse-compteur]');
@@ -922,6 +1399,10 @@ const cfgCalendrier = {
         const photo = photosVisionneuse[index];
         if (!photo) return;
         image.src = photo.src;
+        image.srcset = photo.srcsetWebp;
+        if (sourceAvif) sourceAvif.srcset = photo.srcsetAvif;
+        image.width = photo.largeur;
+        image.height = photo.hauteur;
         image.alt = lireLegende(photo);
         legende.textContent = lireLegende(photo);
         categorie.textContent = titresPieces[photo.categorie]?.[lang] ?? '';
@@ -982,11 +1463,133 @@ const cfgCalendrier = {
     })();
   </script>
 
+  <script type="application/json" id="devis-cfg" set:html={JSON.stringify(cfgDevis).replace(/</g, '\\u003c')}></script>
+
+  <script>
+    import { devisInstantane } from '../lib/devis-site';
+    import type { ConfigDevis } from '../lib/devis-site';
+    import type { SaisonId } from '../lib/pricing';
+
+    interface DevisCfg {
+      lang: string;
+      config: ConfigDevis;
+      capacite: number;
+      reserverBase: string;
+      s: Record<string, string>;
+    }
+
+    (() => {
+      const el = document.getElementById('devis-cfg');
+      const cfg = JSON.parse(el?.textContent ?? '{}') as DevisCfg;
+      const form = document.getElementById('devis-form') as HTMLFormElement | null;
+      if (!form) return;
+
+      const arrivee = document.getElementById('devis-arrivee') as HTMLInputElement | null;
+      const depart = document.getElementById('devis-depart') as HTMLInputElement | null;
+      const adultes = document.getElementById('devis-adultes') as HTMLSelectElement | null;
+      const mineurs = document.getElementById('devis-mineurs') as HTMLSelectElement | null;
+      const champTotal = document.querySelector<HTMLElement>('[data-devis-total]');
+      const champNuits = document.querySelector<HTMLElement>('[data-devis-nuits]');
+      const champDetail = document.querySelector<HTMLElement>('[data-devis-detail]');
+      const champMention = document.querySelector<HTMLElement>('[data-devis-mention]');
+      const cta = document.querySelector<HTMLAnchorElement>('[data-devis-cta]');
+      if (!arrivee || !depart) return;
+      const champArrivee: HTMLInputElement = arrivee;
+      const champDepart: HTMLInputElement = depart;
+
+      const money = new Intl.NumberFormat(cfg.lang, { style: 'currency', currency: 'EUR' });
+      const saisons: Record<SaisonId, string> = {
+        haute: cfg.s.seasonHaute,
+        moyenne: cfg.s.seasonMoyenne,
+        basse: cfg.s.seasonBasse,
+      };
+
+      function lienReserver(a: string, d: string): string {
+        return a && d ? `${cfg.reserverBase}?arrivee=${a}&depart=${d}` : cfg.reserverBase;
+      }
+
+      /**
+       * Recalcule le prix à chaque changement : mêmes entrées et même fonction
+       * que /reserver (`devisInstantane`), donc même montant sur les deux pages.
+       */
+      function maj(): void {
+        const a = champArrivee.value;
+        const nbAdultes = Math.max(1, Number(adultes?.value) || 1);
+        const nbMineurs = Math.max(0, Number(mineurs?.value) || 0);
+
+        // Le départ ne peut pas précéder l'arrivée : le sélecteur de date est
+        // borné, comme sur /reserver. On relit la valeur APRÈS l'ajustement,
+        // sinon on chiffrerait une plage que le champ n'affiche plus.
+        if (a) {
+          champDepart.min = a;
+          if (champDepart.value && champDepart.value <= a) champDepart.value = '';
+        }
+        const d = champDepart.value;
+
+        const devis = a && d
+          ? devisInstantane(cfg.config, {
+              arrivee: a,
+              depart: d,
+              adultes: nbAdultes,
+              mineurs: nbMineurs,
+            })
+          : null;
+
+        if (cta) cta.href = lienReserver(a, d);
+
+        if (!devis) {
+          if (champTotal) champTotal.textContent = '—';
+          if (champNuits) champNuits.textContent = '';
+          if (champDetail) {
+            champDetail.textContent =
+              nbAdultes + nbMineurs > cfg.capacite
+                ? cfg.s.capacityError.replace('{n}', String(cfg.capacite))
+                : cfg.s.invalide;
+          }
+          if (champMention) champMention.textContent = cfg.s.mention;
+          return;
+        }
+
+        if (champTotal) champTotal.textContent = money.format(devis.total);
+        if (champNuits) champNuits.textContent = `${devis.nights} ${cfg.s.nights}`;
+        if (champMention) {
+          champMention.textContent = devis.taxeSejourDetail.calculable
+            ? cfg.s.mention
+            : cfg.s.mentionSansTaxe;
+        }
+        if (champDetail) {
+          // Mêmes trois cas que le récapitulatif de /reserver : minimum de
+          // nuits, taxe non calculable (jamais « 0,00 € »), montants.
+          champDetail.textContent = devis.tooShort
+            ? cfg.s.minNights
+                .replace(
+                  '{saison}',
+                  saisons[devis.saisonForte.id as SaisonId] ?? devis.saisonForte.periode,
+                )
+                .replace('{n}', String(devis.saisonForte.nuits_min))
+            : devis.taxeSejourDetail.calculable
+              ? `${cfg.s.taxeSejour} ${money.format(devis.taxeSejour)} · ${cfg.s.perNight} ${money.format(
+                  devis.stay / Math.max(1, devis.nights),
+                )}`
+              : `${cfg.s.taxeSejour} ${cfg.s.toConfirm} · ${cfg.s.taxeNotCalculable}`;
+        }
+      }
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      for (const champ of [champArrivee, champDepart, adultes, mineurs]) {
+        champ?.addEventListener('change', maj);
+      }
+      maj();
+    })();
+  </script>
+
   <script type="application/json" id="calendrier-cfg" set:html={JSON.stringify(cfgCalendrier).replace(/</g, '\\u003c')}></script>
 
   <script>
 import { ajouterMois, construireMois, grilleSemaines, parseMois } from '../lib/calendrier';
 import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
+import { nuitsMinDepuisSaisons, plageEtendue, sejourPreselectionne } from '../lib/sejour-preselection';
+import type { Saison } from '../lib/pricing';
 
     interface CalendrierCfg {
       lang: string;
@@ -996,6 +1599,7 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
       plages: Plage[];
       reserverBase: string;
       nomsMois: string[];
+      saisons: Array<Pick<Saison, 'id' | 'nuits_min'>>;
       t: Record<string, string>;
     }
 
@@ -1004,7 +1608,11 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
       const cfgScript = document.getElementById('calendrier-cfg');
       const cfgCalendrier = JSON.parse(cfgScript?.textContent ?? '{}') as CalendrierCfg;
 
-      const { lang, aujourdHui, slugDefaut, plages, nomsMois, reserverBase, t } = cfgCalendrier;
+      const { lang, aujourdHui, slugDefaut, plages, nomsMois, reserverBase, saisons, t } = cfgCalendrier;
+
+      // Mêmes nuits minimum que le rendu serveur : la présélection ne peut pas
+      // changer après une bascule de mois côté client.
+      const nuitsMin = nuitsMinDepuisSaisons(saisons ?? []);
 
       const corps = document.querySelector<HTMLElement>('[data-cal-corps]');
       const titre = document.querySelector<HTMLElement>('[data-cal-titre]');
@@ -1036,15 +1644,36 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         partiel: 'bg-amber-50/60 text-amber-800',
       };
 
-      const lienReserver = (plage: Plage) =>
-        `${reserverBase}?arrivee=${plage.debut}&depart=${plage.fin}`;
+      /**
+       * Séjour proposé par un clic sur un jour libre (borné plage + saison).
+       * Même règle que le rendu serveur : la plage du mois affiché est d'abord
+       * repoussée sur la plage réellement libre (`plages` vient de
+       * `calendrier-cfg`, donc de la même source de disponibilités).
+       */
+      const sejourDuJour = (j: JourCalendrier) => {
+        if (!j.plageLibre) return null;
+        return sejourPreselectionne(
+          j.iso,
+          plageEtendue(j.iso, j.plageLibre, plages, { nuitsMin }),
+          { nuitsMin },
+        );
+      };
+
+      /** Lien /reserver pré-rempli : un séjour plausible, jamais la plage entière. */
+      const lienReserver = (j: JourCalendrier) => {
+        const sejour = sejourDuJour(j);
+        if (!sejour) return reserverBase;
+        return `${reserverBase}?arrivee=${sejour.arrivee}&depart=${sejour.depart}`;
+      };
 
       function texteAccessible(j: JourCalendrier): string {
         const date = dateLongue(j.iso);
-        if (j.plageLibre) {
+        const sejour = sejourDuJour(j);
+        if (sejour) {
           const action = t.choisir
-            .replace('{debut}', dateLongue(j.plageLibre.debut))
-            .replace('{fin}', dateLongue(j.plageLibre.fin));
+            .replace('{nuits}', String(sejour.nuits))
+            .replace('{debut}', dateLongue(sejour.arrivee))
+            .replace('{depart}', dateLongue(sejour.depart));
           return `${date} · ${action}`;
         }
         const libelle = { libre: t.etatLibre, occupe: t.etatOccupe, partiel: t.etatPartiel }[
@@ -1071,7 +1700,7 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         accessible.textContent = texteAccessible(j);
         if (j.plageLibre) {
           const a = document.createElement('a');
-          a.href = lienReserver(j.plageLibre);
+          a.href = lienReserver(j);
           a.className = classe;
           a.append(chiffre, accessible);
           td.append(a);
@@ -1094,7 +1723,11 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         else liste.append(opt);
       }
 
-      function rendre(slug: string): void {
+      // `ancre` reste faux au premier rendu : ajouter `#dispo` à l'URL d'une page
+      // qui vient de s'ouvrir fait défiler le navigateur jusqu'au calendrier —
+      // le visiteur ne voyait jamais le haut de l'accueil. Le fragment n'est
+      // écrit que sur une action de l'utilisateur, qui est déjà sur le calendrier.
+      function rendre(slug: string, ancre = true): void {
         const p = parseMois(slug);
         if (!p) return;
         const mois = construireMois(p.annee, p.mois, plages, { aujourdHui });
@@ -1125,7 +1758,7 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         if (select) select.value = slug;
         const url = new URL(window.location.href);
         url.searchParams.set('mois', slug);
-        url.hash = 'dispo';
+        if (ancre) url.hash = 'dispo';
         window.history.replaceState(null, '', url.toString());
       }
 
@@ -1134,7 +1767,7 @@ import type { EtatJour, JourCalendrier, Plage } from '../lib/calendrier';
         return demande && parseMois(demande) ? demande : slugDefaut;
       })();
 
-      rendre(slugCourant);
+      rendre(slugCourant, false);
 
       select?.addEventListener('change', () => {
         if (parseMois(select.value)) {

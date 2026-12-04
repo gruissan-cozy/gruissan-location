@@ -55,13 +55,24 @@ describe('scripts client des composants Astro', () => {
     const code = readFileSync(join(SRC, 'components/Reservation.astro'), 'utf8');
     expect(code).toContain('type="application/json"');
     expect(code).toContain('id="booking-cfg"');
-    expect(code).toMatch(/<script>\s*\n\s*import \{ computeQuote/);
+    // Le devis vient du module partagé avec le bandeau de l'accueil : c'est ce
+    // qui garantit un prix identique sur les deux pages.
+    expect(code).toMatch(/<script>\s*\n\s*import \{\s*exceedsCapacity\s*\}/);
+    expect(code).toContain("from '../lib/devis-site'");
   });
 
   it('le calendrier de la vitrine sérialise sa configuration en JSON', () => {
     const code = readFileSync(join(SRC, 'components/Vitrine.astro'), 'utf8');
     expect(code).toContain('id="calendrier-cfg"');
     expect(code).toMatch(/<script>\s*\nimport \{ ajouterMois/);
+  });
+
+  it('le bandeau de devis de l’accueil sérialise sa configuration en JSON', () => {
+    // Même règle : un script module (import de src/lib/devis-site.ts) ne peut
+    // pas porter `define:vars` ; la configuration passe par une balise JSON.
+    const code = readFileSync(join(SRC, 'components/Vitrine.astro'), 'utf8');
+    expect(code).toContain('id="devis-cfg"');
+    expect(code).toMatch(/<script>\s*\n\s*import \{ devisInstantane \}/);
   });
 
   it('/reserver passe les lectures brutes au contrôle, sans écraser null par []', () => {

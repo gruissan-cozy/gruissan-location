@@ -7,7 +7,8 @@
     "« source » doit être l'une des valeurs : airbnb, booking, abritel, direct, google.",
     "« note » doit être un entier entre 1 et 5. « date » doit être au format YYYY-MM-DD (date réelle du séjour ou de publication de l'avis).",
     "Ne jamais publier d'informations permettant d'identifier un client au-delà du prénom (pas de nom de famille complet, pas de coordonnées).",
-    "Pour rester en conformité, ne gardez que des avis datant de moins de 24 mois et retirez ceux que vous ne pouvez pas justifier."
+    "Pour rester en conformité, ne gardez que des avis datant de moins de 24 mois et retirez ceux que vous ne pouvez pas justifier. Le site applique cette règle tout seul : un avis de plus de 24 mois, ou daté dans le futur, n'est pas affiché (src/lib/confiance.ts, AVIS_FRAICHEUR_MOIS).",
+    "La note agrégée et le volume affichés (badge de l'accueil, section « Avis clients », données structurées AggregateRating) sont calculés uniquement à partir des avis réellement publiables de cette liste : ils ne sont jamais saisis à la main."
   ],
   "format": {
     "note": "Note moyenne laissée par le client (entier, 1 à 5).",

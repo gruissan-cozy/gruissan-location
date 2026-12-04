@@ -1,0 +1,168 @@
+---
+/**
+ * Page « Accès & arrivée » — livrée dans les quatre langues.
+ *
+ * Elle répond aux questions que le visiteur se pose après avoir choisi le
+ * logement : quelle adresse, quelle sortie d'autoroute, quelle gare, où se
+ * garer, comment entrer dans la résidence, à quelle heure arriver et partir,
+ * combien de ménage et de caution prévoir.
+ *
+ * Contenu : `content/acces.json` (itinéraires mesurés, textes de l'hôte,
+ * horaires), `content/proximite.json` (distances à pied et à vélo),
+ * `content/tarifs.json` (parking inclus, ménage, caution) et `content/site.json`
+ * (adresse, coordonnées). Rien de chiffré n'est écrit dans ce gabarit.
+ */
+import Layout from '../layouts/Layout.astro';
+import BlocPratique from '../components/acces/BlocPratique.astro';
+import TableDistances from '../components/acces/TableDistances.astro';
+import TableTransports from '../components/acces/TableTransports.astro';
+import acces from '../../content/acces.json';
+import site from '../../content/site.json';
+import { accesT } from '../i18n/acces';
+import { t, type Lang } from '../i18n';
+import { urlCarteOsm, lienCarteOsm } from '../lib/carte';
+import { cheminLangue } from '../lib/seo';
+import { htmlEnregistrement } from '../lib/enregistrement';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props as Props;
+const tr = accesT[lang];
+
+const texte = (source: Record<string, string>) => source[lang] ?? source.fr ?? '';
+const carteUrl = urlCarteOsm(site);
+const carteLien = lienCarteOsm(site);
+const enregistrement = htmlEnregistrement(site.numero_enregistrement_mairie, lang);
+
+const sommaire = [
+  { id: 'adresse', libelle: tr['acces.adresse.titre'] },
+  { id: 'voiture', libelle: tr['acces.voiture.titre'] },
+  { id: 'transports', libelle: tr['acces.transports.titre'] },
+  { id: 'sans-voiture', libelle: tr['acces.sansVoiture.titre'] },
+  { id: 'residence', libelle: tr['acces.residence.titre'] },
+  { id: 'distances', libelle: tr['acces.distances.titre'] },
+  { id: 'pratique', libelle: tr['acces.pratique.titre'] },
+];
+---
+
+<Layout lang={lang} title={tr['acces.title']} description={tr['acces.subtitle']}>
+  <section class="bg-ink-900 text-white">
+    <div class="max-w-4xl mx-auto px-4 pt-16 pb-14 sm:pt-20 sm:pb-16">
+      <p class="text-mint-400 text-xs font-semibold tracking-[0.25em] uppercase mb-4">Gruissan Plage</p>
+      <h1 class="font-display text-4xl sm:text-5xl font-semibold leading-tight">{tr['acces.title']}</h1>
+      <p class="mt-5 text-lg text-ink-100/90 max-w-2xl leading-relaxed">{tr['acces.subtitle']}</p>
+      <p class="mt-6 text-sm text-ink-300">
+        {site.adresse_ligne} · {site.code_postal} {site.ville}
+      </p>
+    </div>
+  </section>
+
+  <nav class="max-w-4xl mx-auto px-4 py-10" aria-label={tr['acces.sommaire']}>
+    <h2 class="font-display text-2xl font-semibold text-ink-900 mb-5">{tr['acces.sommaire']}</h2>
+    <ol class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {sommaire.map((entree) => (
+        <li>
+          <a
+            href={`#${entree.id}`}
+            class="flex items-center gap-3 bg-white rounded-xl px-4 py-3 border border-ink-200 shadow-card hover:shadow-card-hover transition-shadow text-ink-800 font-medium"
+          >{entree.libelle}</a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+
+  <section id="adresse" class="scroll-mt-20 bg-white py-12 sm:py-14">
+    <div class="max-w-4xl mx-auto px-4">
+      <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900 mb-5">
+        {tr['acces.adresse.titre']}
+      </h2>
+      <p class="text-lg text-ink-800/90 leading-relaxed">
+        {site.adresse_ligne}<br />{site.code_postal} {site.ville}<br />{site.region}
+      </p>
+      {enregistrement && (
+        <p class="mt-3 text-sm text-ink-500"><Fragment set:html={enregistrement} /></p>
+      )}
+      <p class="mt-3 text-sm text-ink-500">{tr['acces.adresse.note']}</p>
+      {carteUrl && (
+        <div class="mt-6 rounded-3xl overflow-hidden border border-ink-200 shadow-card">
+          <iframe
+            src={carteUrl}
+            title={t[lang]['proxi.carte.titre']}
+            loading="lazy"
+            class="w-full h-72 sm:h-96 border-0"
+          ></iframe>
+        </div>
+      )}
+      {carteLien && (
+        <p class="mt-3 text-sm">
+          <a
+            href={carteLien}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-mint-600 font-semibold hover:text-mint-700 transition-colors"
+          >{tr['acces.transports.itineraire']} →</a>
+        </p>
+      )}
+    </div>
+  </section>
+
+  <section id="voiture" class="scroll-mt-20 bg-ink-50 py-12 sm:py-14">
+    <div class="max-w-4xl mx-auto px-4">
+      <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900 mb-5">
+        {tr['acces.voiture.titre']}
+      </h2>
+      {/* Itinéraire saisi par l'hôte dans content/acces.json — contenu de confiance */}
+      <div class="text-ink-800/90 text-base sm:text-lg leading-relaxed [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_li]:pl-1" set:html={texte(acces.voiture.etapes)} />
+    </div>
+  </section>
+
+  <section id="transports" class="scroll-mt-20 bg-white py-12 sm:py-14">
+    <div class="max-w-4xl mx-auto px-4">
+      <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900 mb-5">
+        {tr['acces.transports.titre']}
+      </h2>
+      <TableTransports lang={lang} />
+    </div>
+  </section>
+
+  <section id="sans-voiture" class="scroll-mt-20 bg-ink-50 py-12 sm:py-14">
+    <div class="max-w-4xl mx-auto px-4">
+      <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900 mb-5">
+        {tr['acces.sansVoiture.titre']}
+      </h2>
+      <div class="text-ink-800/90 text-base sm:text-lg leading-relaxed space-y-3" set:html={texte(acces.voiture.sans_voiture)} />
+    </div>
+  </section>
+
+  <section id="residence" class="scroll-mt-20 bg-white py-12 sm:py-14">
+    <div class="max-w-4xl mx-auto px-4">
+      <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900 mb-5">
+        {tr['acces.residence.titre']}
+      </h2>
+      <div class="text-ink-800/90 text-base sm:text-lg leading-relaxed space-y-3" set:html={texte(acces.residence.acces)} />
+    </div>
+  </section>
+
+  <section id="distances" class="scroll-mt-20 bg-ink-50 py-12 sm:py-14">
+    <div class="max-w-4xl mx-auto px-4">
+      <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900 mb-5">
+        {tr['acces.distances.titre']}
+      </h2>
+      <TableDistances lang={lang} />
+    </div>
+  </section>
+
+  <section id="pratique" class="scroll-mt-20 bg-white py-12 sm:py-14">
+    <div class="max-w-4xl mx-auto px-4">
+      <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink-900 mb-5">
+        {tr['acces.pratique.titre']}
+      </h2>
+      <BlocPratique lang={lang} />
+      <p class="mt-6 text-sm">
+        <a
+          href={cheminLangue(lang, 'guide')}
+          class="text-mint-600 font-semibold hover:text-mint-700 transition-colors"
+        >{tr['acces.guide.lien']} →</a>
+      </p>
+    </div>
+  </section>
+</Layout>

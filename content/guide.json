@@ -188,21 +188,93 @@
       "ordre": 11
     },
     {
-      "slug": "adresses",
+      "slug": "plages",
       "titre": {
-        "fr": "Bonnes adresses",
-        "en": "Good addresses",
-        "es": "Buenas direcciones",
-        "de": "Gute Adressen"
+        "fr": "Plages & baignade",
+        "en": "Beaches & swimming",
+        "es": "Playas y baño",
+        "de": "Strände & Baden"
       },
       "contenu": {
-        "fr": "<ul><li>Marché estival sur la place du Cadran Solaire (juillet-août)</li><li>Supérette et boulangerie à 200 m</li><li>Restaurants et glacier autour du Chalet</li><li>Village circulant et son château à 2 km</li></ul>",
-        "en": "<ul><li>Summer market on Cadran Solaire square (July-August)</li><li>Corner shop and bakery 200 m away</li><li>Restaurants and ice-cream parlour around the Chalet</li><li>The circular village and its castle 2 km away</li></ul>",
-        "es": "<ul><li>Mercado de verano en la plaza del Cadran Solaire (julio-agosto)</li><li>Supermercado y panadería a 200 m</li><li>Restaurantes y heladería alrededor del Chalet</li><li>Pueblo circulante y su castillo a 2 km</li></ul>",
-        "de": "<ul><li>Sommermarkt auf der Place du Cadran Solaire (Juli-August)</li><li>Lebensmittelladen und Bäckerei in 200 m Entfernung</li><li>Restaurants und Eisdiele rund um das Chalet</li><li>Runddorf und Schloss in 2 km Entfernung</li></ul>"
+        "fr": "<p>La plage du Grazel, celle de la résidence, est une grande plage de sable fin, surveillée en été. De l'autre côté de la pointe, la plage des Chalets est plus familiale et accueille les kitesurfeurs.</p><p>Les distances et les temps de marche réels sont dans le tableau des distances, plus bas dans cette page : ils sont calculés depuis la résidence, pas estimés.</p>",
+        "en": "<p>Grazel beach, the residence's beach, is a wide stretch of fine sand, lifeguarded in summer. On the other side of the point, Chalets beach is more family-oriented and hosts the kitesurfers.</p><p>The real distances and walking times are in the distance table further down this page: they are computed from the residence, not estimated.</p>",
+        "es": "<p>La playa del Grazel, la de la residencia, es una amplia playa de arena fina, vigilada en verano. Al otro lado de la punta, la playa de los Chalets es más familiar y acoge a los kitesurfistas.</p><p>Las distancias y los tiempos a pie reales están en la tabla de distancias, más abajo en esta página: se calculan desde la residencia, no se estiman.</p>",
+        "de": "<p>Der Strand Le Grazel, der Strand der Wohnanlage, ist ein breiter Feinsandstrand, im Sommer bewacht. Auf der anderen Seite der Landzunge ist der Chalets-Strand familienorientierter und Treffpunkt der Kitesurfer.</p><p>Die echten Entfernungen und Gehzeiten stehen in der Entfernungstabelle weiter unten auf dieser Seite: Sie werden ab der Wohnanlage berechnet, nicht geschätzt.</p>"
       },
-      "icone": "📍",
+      "icone": "🏖️",
       "ordre": 12
+    },
+    {
+      "slug": "marches",
+      "titre": {
+        "fr": "Marchés",
+        "en": "Markets",
+        "es": "Mercados",
+        "de": "Märkte"
+      },
+      "contenu": {
+        "fr": "<p>Toute l'année, le marché du village se tient place Gibert, les <strong>lundi, mercredi et samedi de 8 h à 13 h</strong>.</p><p>En été s'y ajoutent les marchés de quartier : le <strong>vendredi matin</strong> place du Cadran Solaire (rive gauche du port), le <strong>jeudi</strong> aux Ayguades et le <strong>dimanche</strong> aux Chalets, de fin juin à la mi-septembre. Le <strong>marché nocturne</strong> s'installe sur les quais du port les vendredis soir à partir de 19 h, de fin juin à début septembre.</p><p>La halle de la pêche vend coquillages et poissons frais tous les matins dès 8 h.</p>",
+        "en": "<p>All year round, the village market is held on place Gibert, on <strong>Mondays, Wednesdays and Saturdays from 8 am to 1 pm</strong>.</p><p>In summer, neighbourhood markets are added: <strong>Friday morning</strong> on place du Cadran Solaire (left bank of the harbour), <strong>Thursday</strong> at Les Ayguades and <strong>Sunday</strong> at Les Chalets, from late June to mid-September. The <strong>night market</strong> takes over the harbour quays on Friday evenings from 7 pm, from late June to early September.</p><p>The fish hall sells fresh shellfish and fish every morning from 8 am.</p>",
+        "es": "<p>Todo el año, el mercado del pueblo se celebra en la place Gibert, los <strong>lunes, miércoles y sábados de 8 a 13 h</strong>.</p><p>En verano se añaden los mercados de barrio: el <strong>viernes por la mañana</strong> en la plaza del Cadran Solaire (margen izquierda del puerto), el <strong>jueves</strong> en Les Ayguades y el <strong>domingo</strong> en Les Chalets, de finales de junio a mediados de septiembre. El <strong>mercado nocturno</strong> ocupa los muelles del puerto los viernes por la noche a partir de las 19 h, de finales de junio a principios de septiembre.</p><p>La lonja vende marisco y pescado fresco todas las mañanas desde las 8 h.</p>",
+        "de": "<p>Ganzjährig findet der Markt des Dorfes auf der Place Gibert statt, <strong>montags, mittwochs und samstags von 8 bis 13 Uhr</strong>.</p><p>Im Sommer kommen die Stadtteilmärkte hinzu: <strong>Freitagmorgen</strong> auf der Place du Cadran Solaire (linkes Hafenuf), <strong>donnerstags</strong> in Les Ayguades und <strong>sonntags</strong> in Les Chalets, von Ende Juni bis Mitte September. Der <strong>Nachtmarkt</strong> besetzt die Hafenkais freitagabends ab 19 Uhr, von Ende Juni bis Anfang September.</p><p>Die Fischhalle verkauft jeden Morgen ab 8 Uhr frische Muscheln und Fische.</p>"
+      },
+      "icone": "🧺",
+      "ordre": 13
+    },
+    {
+      "slug": "restaurants",
+      "titre": {
+        "fr": "Où manger",
+        "en": "Where to eat",
+        "es": "Dónde comer",
+        "de": "Essen gehen"
+      },
+      "contenu": {
+        "fr": "<p>Les restaurants et le glacier se concentrent autour de la place du Cadran Solaire et du Chalet, à quelques minutes à pied de la résidence. Le port de plaisance ajoute ses bars et ses terrasses au bord de l'eau.</p><p>Nous ne publions pas de liste nominative : les adresses changent d'une saison à l'autre. L'office de tourisme de Gruissan, 80 boulevard du Pech Maynaud, tient la liste à jour ; la halle de la pêche fournit de quoi cuisiner à l'appartement.</p>",
+        "en": "<p>Restaurants and the ice-cream parlour cluster around place du Cadran Solaire and the Chalet, a few minutes' walk from the residence. The marina adds its bars and waterside terraces.</p><p>We do not publish a named list: addresses change from one season to the next. The Gruissan tourist office, 80 boulevard du Pech Maynaud, keeps an up-to-date list; the fish hall provides what you need to cook in the apartment.</p>",
+        "es": "<p>Los restaurantes y la heladería se concentran alrededor de la plaza del Cadran Solaire y del Chalet, a pocos minutos a pie de la residencia. El puerto deportivo añade sus bares y terrazas junto al agua.</p><p>No publicamos una lista nominal: las direcciones cambian de una temporada a otra. La oficina de turismo de Gruissan, 80 boulevard du Pech Maynaud, mantiene la lista actualizada; la lonja ofrece producto para cocinar en el apartamento.</p>",
+        "de": "<p>Restaurants und die Eisdiele konzentrieren sich rund um die Place du Cadran Solaire und das Chalet, wenige Gehminuten von der Wohnanlage entfernt. Der Jachthafen ergänzt Bars und Terrassen am Wasser.</p><p>Eine namentliche Liste veröffentlichen wir nicht: Adressen ändern sich von Saison zu Saison. Die Touristeninformation Gruissan, 80 boulevard du Pech Maynaud, führt eine aktuelle Liste; die Fischhalle liefert, was Sie in der Wohnung kochen können.</p>"
+      },
+      "icone": "🍽️",
+      "ordre": 14
+    },
+    {
+      "slug": "activites",
+      "titre": {
+        "fr": "Activités & découverte",
+        "en": "Activities & exploring",
+        "es": "Actividades y descubrimientos",
+        "de": "Aktivitäten & Entdecken"
+      },
+      "contenu": {
+        "fr": "<p>À pied ou à vélo : la réserve naturelle de l'étang de l'Ayrolle et ses pistes cyclables, le village circulant et son château, la promenade du port de plaisance.</p><p>Sur l'eau : le kitesurf du côté de la plage des Chalets, la baignade surveillée au Grazel en été.</p><p>L'office de tourisme publie les animations de la saison et distribue les plans et les guides pratiques.</p>",
+        "en": "<p>On foot or by bike: the Ayrolle pond nature reserve and its cycle paths, the circular village and its castle, the marina promenade.</p><p>On the water: kitesurfing on the Chalets beach side, lifeguarded swimming at Grazel in summer.</p><p>The tourist office publishes the season's events and hands out maps and practical guides.</p>",
+        "es": "<p>A pie o en bici: la reserva natural del estanque de l'Ayrolle y sus carriles bici, el pueblo circular y su castillo, el paseo del puerto deportivo.</p><p>En el agua: kitesurf junto a la playa de los Chalets, baño vigilado en el Grazel en verano.</p><p>La oficina de turismo publica las actividades de la temporada y entrega planos y guías prácticas.</p>",
+        "de": "<p>Zu Fuß oder mit dem Rad: das Naturschutzgebiet am Étang de l'Ayrolle mit seinen Radwegen, das Runddorf und seine Burg, die Promenade am Jachthafen.</p><p>Auf dem Wasser: Kitesurfen auf der Seite des Chalets-Strands, im Sommer bewachtes Baden in Le Grazel.</p><p>Die Touristeninformation veröffentlicht die Veranstaltungen der Saison und verteilt Pläne und praktische Guides.</p>"
+      },
+      "icone": "🚴",
+      "ordre": 15
+    },
+    {
+      "slug": "transports",
+      "titre": {
+        "fr": "Arriver sans voiture",
+        "en": "Arriving without a car",
+        "es": "Llegar sin coche",
+        "de": "Anreise ohne Auto"
+      },
+      "contenu": {
+        "fr": "<p>Les deux gares utiles sont <strong>Narbonne</strong> et <strong>Béziers</strong> ; l'aéroport le plus proche est <strong>Béziers Cap d'Agde</strong>, devant <strong>Montpellier-Méditerranée</strong>. Depuis Narbonne, la ligne 12 du réseau Citibus du Grand Narbonne dessert Gruissan.</p><p>Les distances mesurées jusqu'à chaque gare et chaque aéroport, les itinéraires et l'accès à la résidence sont sur la page « Accès & arrivée ».</p>",
+        "en": "<p>The two useful stations are <strong>Narbonne</strong> and <strong>Béziers</strong>; the closest airport is <strong>Béziers Cap d'Agde</strong>, ahead of <strong>Montpellier-Méditerranée</strong>. From Narbonne, line 12 of the Grand Narbonne Citibus network serves Gruissan.</p><p>Measured distances to each station and airport, routes and access to the residence are on the “Getting here & arrival” page.</p>",
+        "es": "<p>Las dos estaciones útiles son <strong>Narbona</strong> y <strong>Béziers</strong>; el aeropuerto más cercano es <strong>Béziers Cap d'Agde</strong>, por delante de <strong>Montpellier-Méditerranée</strong>. Desde Narbona, la línea 12 de la red Citibus del Grand Narbonne llega a Gruissan.</p><p>Las distancias medidas hasta cada estación y aeropuerto, las rutas y el acceso a la residencia están en la página « Acceso y llegada ».</p>",
+        "de": "<p>Die beiden nutzbaren Bahnhöfe sind <strong>Narbonne</strong> und <strong>Béziers</strong>; der nächste Flughafen ist <strong>Béziers Cap d'Agde</strong>, vor <strong>Montpellier-Méditerranée</strong>. Von Narbonne aus bedient die Linie 12 des Citibus-Netzes im Grand Narbonne Gruissan.</p><p>Die gemessenen Entfernungen zu jedem Bahnhof und Flughafen, die Routen und der Zugang zur Wohnanlage stehen auf der Seite „Anfahrt & Ankunft“.</p>"
+      },
+      "icone": "🚆",
+      "ordre": 16
     }
+  ],
+  "$note_sections": "Catalogue des sections publiées par la page /guide/ : une section ajoutée ici est publiée même quand Supabase est configuré (les lignes de guide_sections écrasent seulement les textes des slugs déjà présents). 'retirees' liste les sections retirées : elles ne sont plus publiées, même si une ligne subsiste dans le back office.",
+  "retirees": [
+    "adresses"
   ]
 }

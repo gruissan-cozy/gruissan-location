@@ -1,6 +1,41 @@
 @import "tailwindcss";
 
 /*
+ * Plus Jakarta Sans, auto-hébergée.
+ *
+ * Le fichier est la fonte VARIABLE officielle (graisses 200 à 800) servie par
+ * Google Fonts, déposée dans `public/fonts/` et versionnée avec sa licence
+ * SIL OFL (public/fonts/OFL.txt). Aucune requête vers un serveur de polices
+ * tiers ne doit subsister : le navigateur ne télécharge que ces deux
+ * sous-ensembles, depuis le site, avec `font-display: swap` pour ne jamais
+ * bloquer le rendu du texte.
+ *
+ * Les URL sont absolues (base GitHub Pages incluse) : la feuille est servie
+ * depuis `/_astro/`, un chemin relatif pointerait à côté.
+ */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/gruissan-location/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/gruissan-location/fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
+    U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/*
  * Design system « Gruissan Cozy » — variante C (minimaliste frais).
  * Palette : encre (navy) + menthe + ciel + blush, typographie Plus Jakarta Sans.
  * Les anciens tokens (océan, sable, coucher de soleil) restent définis pour
@@ -14,9 +49,13 @@
   --color-ink-50: #f5f6fa;
   --color-ink-100: #e8eaf2;
   --color-ink-200: #cfd3e4;
+  /* ink-300 reste une teinte décorative (filets, séparateurs) : posée sur du
+     texte, elle n'atteint pas 4,5:1. Les niveaux 400 et 500 sont les seuls
+     utilisables pour du texte secondaire, y compris sur les fonds teintés
+     (ink-50, mint-50, sky-50, blush-100) — recette volet 7. */
   --color-ink-300: #a8adc4;
-  --color-ink-400: #7a81a0;
-  --color-ink-500: #6b7394;
+  --color-ink-400: #5c6484;
+  --color-ink-500: #4f5675;
   --color-ink-600: #4a5170;
   --color-ink-700: #3d4663;
   --color-ink-800: #2a3048;
@@ -28,15 +67,21 @@
   --color-mint-200: #bbf7d0;
   --color-mint-400: #34d399;
   --color-mint-500: #10b981;
-  --color-mint-600: #059669;
-  --color-mint-700: #047857;
+  /* 600 et 700 sont les seuls verts assez sombres pour porter du texte blanc
+     (5,5:1 et 7,6:1) ou du texte vert sur fond clair : c'est la teinte des
+     boutons d'action et des sur-titres. 500 ne sert plus qu'aux aplats
+     décoratifs (pastilles, icônes) sans texte. */
+  --color-mint-600: #047857;
+  --color-mint-700: #036048;
 
   /* Ciel — accent secondaire (liens, info) */
   --color-sky-50: #f0f9ff;
   --color-sky-100: #e0f2fe;
   --color-sky-400: #38bdf8;
   --color-sky-500: #0ea5e9;
-  --color-sky-600: #0284c7;
+  /* 600 porte du texte de lien et de petites étiquettes : 5,2:1 sur blanc,
+     4,5:1 sur les fonds sky-100 et mint-100. */
+  --color-sky-600: #0273ad;
 
   /* Blush — accent chaud (alertes, favoris) */
   --color-blush-100: #fce7f3;
@@ -97,6 +142,36 @@
   ::selection {
     background: rgb(16 185 129 / 0.25);
     color: #1a1f36;
+  }
+
+  /*
+   * Focus visible homogène.
+   * Le projet pose `focus:outline-none` sur les champs qui dessinent déjà un
+   * anneau ; les liens et boutons qui n'en dessinaient aucun restaient sans
+   * repère au clavier. Cette règle de base (spécificité nulle via :where) leur
+   * en donne un, sans écraser les composants qui gèrent déjà le leur.
+   */
+  :where(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-mint-600);
+    outline-offset: 2px;
+  }
+
+  /*
+   * Respect de `prefers-reduced-motion` : le défilement doux et les
+   * transitions d'apparition sont désactivés pour qui les a refusés.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 

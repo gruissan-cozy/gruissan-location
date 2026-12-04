@@ -7,7 +7,7 @@ import type { Lang } from '../i18n';
 import { booking as bt } from '../i18n/booking';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import { adresseContact } from '../lib/legal';
-import { libelleTarif } from '../lib/contenu';
+import { configDevis } from '../lib/devis-site';
 import type { Pack } from '../lib/supabase';
 
 interface Props {
@@ -64,20 +64,10 @@ const cfg = {
   supabaseKey: isSupabaseConfigured ? String(import.meta.env.PUBLIC_SUPABASE_ANON_KEY) : '',
   supabaseConfigured: isSupabaseConfigured,
   email: emailContact,
-  capacite: site.capacite,
-  caution: tarifsData.caution,
-  taxeSejour: tarifsData.taxe_sejour_par_nuit_personne,
-  plafondTaxe:
-    (tarifsData as { plafond_par_nuit_et_personne?: number | string | null })
-      .plafond_par_nuit_et_personne ?? null,
-  saisons: tarifsData.saisons.map((s) => ({
-    id: s.id,
-    // Libellé déjà dans la langue de la page : le repli du récapitulatif
-    // (si le libellé i18n manquait) ne repart pas en français.
-    periode: libelleTarif(s.periode_i18n, lang) || s.periode,
-    prix_semaine: s.prix_semaine,
-    nuits_min: s.nuits_min,
-  })),
+  // Entrées du devis (saisons, taux de taxe, plafond, caution, capacité) :
+  // MÊME construction que le bandeau de l'accueil (src/lib/devis-site.ts).
+  // C'est ce qui garantit un prix identique sur les deux pages.
+  ...configDevis(tarifsData, site.capacite, lang),
   packs: packs.map((p) => ({
     id: p.id,
     slug: p.slug,
@@ -154,7 +144,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
     <h1 class="font-display text-4xl md:text-5xl font-semibold text-ink-900 leading-tight">
       {b['booking.title']}
     </h1>
-    <p class="mt-5 max-w-2xl text-ink-700/80 text-lg leading-relaxed">
+    <p class="mt-5 max-w-2xl text-ink-500 text-lg leading-relaxed">
       {b['booking.subtitle']}
     </p>
 
@@ -226,10 +216,10 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
               </select>
             </div>
           </div>
-          <p class="mt-3 text-xs text-ink-700/60">
+          <p class="mt-3 text-xs text-ink-500">
             {b['booking.capacityHint'].replace('{n}', String(site.capacite))}
           </p>
-          <p class="mt-1 text-xs text-ink-700/60">{b['booking.taxeMinorsExempt']}</p>
+          <p class="mt-1 text-xs text-ink-500">{b['booking.taxeMinorsExempt']}</p>
           <p
             id="availability-msg"
             role="status"
@@ -252,7 +242,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
           <h2 class="font-display text-2xl font-semibold text-ink-800 mb-1">
             {b['booking.packsTitle']}
           </h2>
-          <p class="text-sm text-ink-700/70 mb-6">{b['booking.packsSubtitle']}</p>
+          <p class="text-sm text-ink-500 mb-6">{b['booking.packsSubtitle']}</p>
           <div class="space-y-4">
             {
               packs.map((pack) => (
@@ -273,7 +263,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
                       <span class="font-semibold text-ink-800">{pack.nom[lang]}</span>
                       <span class="font-display text-lg font-semibold text-sky-600 whitespace-nowrap">
                         {pack.prix} €{' '}
-                        <span class="text-xs font-normal text-ink-700/60">
+                        <span class="text-xs font-normal text-ink-500">
                           {pack.unite === 'par_personne'
                             ? b['booking.perPerson']
                             : pack.unite === 'par_nuit'
@@ -282,13 +272,14 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
                         </span>
                       </span>
                     </span>
-                    <span class="block mt-1 text-sm text-ink-700/70">{pack.description[lang]}</span>
+                    <span class="block mt-1 text-sm text-ink-500">{pack.description[lang]}</span>
                     {pack.unite === 'par_personne' && (
                       <span class="mt-3 inline-flex items-center gap-2 text-sm">
-                        <span class="text-ink-700/70">{b['booking.quantity']}</span>
+                        <span class="text-ink-500">{b['booking.quantity']}</span>
                         <select
-                          class="pack-qty rounded-lg border border-ink-200 px-2 py-1 bg-white disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                          class="pack-qty min-h-9 rounded-lg border border-ink-200 px-2 py-1 bg-white disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-sky-400"
                           data-slug={pack.slug}
+                          aria-label={`${pack.nom[lang]} — ${b['booking.quantity']}`}
                           disabled
                         >
                           {[1, 2, 3, 4].map((n) => <option value={n}>{n}</option>)}
@@ -426,7 +417,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
         <button
           type="submit"
           id="booking-submit"
-          class="w-full bg-mint-500 hover:bg-mint-600 text-white font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="w-full bg-mint-600 hover:bg-mint-700 text-white font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {b['booking.submit']}
         </button>
@@ -456,7 +447,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
       </div>
       <a
         href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}`}
-        class="inline-block mt-8 bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors"
+        class="inline-block mt-8 bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors"
       >
         {b['booking.again']}
       </a>
@@ -467,8 +458,10 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
 <script type="application/json" id="booking-cfg" set:html={cfgJson}></script>
 
 <script>
-  import { computeQuote, exceedsCapacity } from '../lib/pricing';
-  import type { PackUnite, Saison, SaisonId } from '../lib/pricing';
+  import { exceedsCapacity } from '../lib/pricing';
+  import type { PackUnite, SaisonId } from '../lib/pricing';
+  import { devisInstantane } from '../lib/devis-site';
+  import type { ConfigDevis } from '../lib/devis-site';
   import { controlerLectures } from '../lib/reservation-disponibilite';
   import { diagnostiquerEnvoi, lienMailtoRepli, messageEchecEnvoi } from '../lib/diagnostic-envoi';
   import type { SupabaseClient } from '@supabase/supabase-js';
@@ -483,17 +476,13 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
     ordre: number;
   }
 
-  interface BookingConfig {
+  /** Configuration sérialisée : le devis vient du module partagé. */
+  interface BookingConfig extends ConfigDevis {
     lang: string;
     supabaseUrl: string;
     supabaseKey: string;
     supabaseConfigured: boolean;
     email: string;
-    capacite: number;
-    caution: number;
-    taxeSejour: number;
-    plafondTaxe: number | null;
-    saisons: Saison[];
     packs: BookingPack[];
     s: Record<string, string>;
   }
@@ -518,11 +507,7 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
     supabaseConfigured,
     email,
     capacite,
-    saisons,
     packs,
-    caution,
-    taxeSejour,
-    plafondTaxe,
     s,
     lang,
   } = cfg;
@@ -637,19 +622,14 @@ const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
     return list;
   }
 
-  /** Devis instantané, calculé par la logique pure de src/lib/pricing.ts. */
+  /** Devis instantané : module partagé, identique au bandeau de l'accueil. */
   function currentQuote() {
-    return computeQuote({
-      checkIn: checkIn.value,
-      checkOut: checkOut.value,
-      adults: Number(adults.value) || 0,
-      minors: Number(minors.value) || 0,
-      capacite,
-      saisons,
+    return devisInstantane(cfg, {
+      arrivee: checkIn.value,
+      depart: checkOut.value,
+      adultes: Number(adults.value) || 0,
+      mineurs: Number(minors.value) || 0,
       packs: chosenPacks(),
-      caution,
-      taxeSejourParNuitPersonne: taxeSejour,
-      plafondTaxeParNuitPersonne: plafondTaxe,
     });
   }
 

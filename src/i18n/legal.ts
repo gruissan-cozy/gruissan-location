@@ -90,13 +90,13 @@ export const legalT: Record<Lang, Record<string, string>> = {
       'GitHub Pages : hébergement des pages publiques du site.',
     'confidentialite.destinataires.formsubmit':
       "FormSubmit : acheminement par email des messages envoyés depuis les formulaires de contact et de réservation du site.",
-    'confidentialite.destinataires.googlefonts':
-      "Google Fonts : mise à disposition des polices d'écriture utilisées par les pages du site.",
+    'confidentialite.destinataires.carte':
+      "OpenStreetMap : affichage de la carte d'emplacement, chargée uniquement lorsque le visiteur atteint cette section ; aucune donnée de formulaire ne lui est transmise.",
     'confidentialite.destinataires.autorites':
       "Les données peuvent être communiquées aux autorités administratives ou judiciaires lorsque la loi l'exige.",
     'confidentialite.transferts.titre': "Transferts hors de l'Union européenne",
     'confidentialite.transferts.texte':
-      "Certains prestataires peuvent héberger des données en dehors de l'Union européenne. Ces transferts s'appuient sur les garanties contractuelles prévues par le RGPD (clauses contractuelles types de la Commission européenne) et sont limités aux données nécessaires au service. C'est notamment le cas des polices d'écriture chargées depuis les serveurs de Google : l'adresse IP du visiteur leur est transmise à chaque affichage d'une page, y compris sur celles-ci.",
+      "Certains prestataires peuvent héberger des données en dehors de l'Union européenne. Ces transferts s'appuient sur les garanties contractuelles prévues par le RGPD (clauses contractuelles types de la Commission européenne) et sont limités aux données nécessaires au service. Les polices d'écriture n'en font pas partie : elles sont servies depuis le site lui-même, sans appel à un serveur tiers.",
     'confidentialite.durees.titre': 'Durées de conservation',
     'confidentialite.durees.intro':
       'Toutes les durées ci-dessous sont appliquées automatiquement par la purge des données :',
@@ -217,13 +217,13 @@ export const legalT: Record<Lang, Record<string, string>> = {
     'confidentialite.destinataires.hebergeur': 'GitHub Pages: hosting of the public pages of the website.',
     'confidentialite.destinataires.formsubmit':
       'FormSubmit: email delivery of the messages sent from the contact and booking forms on the site.',
-    'confidentialite.destinataires.googlefonts':
-      'Google Fonts: provision of the typefaces used by the pages of the site.',
+    'confidentialite.destinataires.carte':
+      'OpenStreetMap: display of the location map, loaded only when the visitor reaches that section; no form data is transmitted to it.',
     'confidentialite.destinataires.autorites':
       'Data may be disclosed to administrative or judicial authorities where required by law.',
     'confidentialite.transferts.titre': 'Transfers outside the European Union',
     'confidentialite.transferts.texte':
-      'Some providers may host data outside the European Union. Such transfers rely on the contractual safeguards provided for by the GDPR (European Commission standard contractual clauses) and are limited to the data needed for the service. This applies in particular to the typefaces loaded from Google servers: the visitor’s IP address is sent to them each time a page is displayed, including these pages.',
+      'Some providers may host data outside the European Union. Such transfers rely on the contractual safeguards provided for by the GDPR (European Commission standard contractual clauses) and are limited to the data needed for the service. The typefaces are not concerned: they are served by the site itself, without any call to a third-party server.',
     'confidentialite.durees.titre': 'Retention periods',
     'confidentialite.durees.intro':
       'All the periods below are applied automatically by the data purge:',
@@ -345,13 +345,13 @@ export const legalT: Record<Lang, Record<string, string>> = {
     'confidentialite.destinataires.hebergeur': 'GitHub Pages: alojamiento de las páginas públicas del sitio.',
     'confidentialite.destinataires.formsubmit':
       'FormSubmit: envío por correo electrónico de los mensajes enviados desde los formularios de contacto y de reserva del sitio.',
-    'confidentialite.destinataires.googlefonts':
-      'Google Fonts: puesta a disposición de las tipografías utilizadas por las páginas del sitio.',
+    'confidentialite.destinataires.carte':
+      'OpenStreetMap: visualización del mapa de ubicación, cargado únicamente cuando el visitante llega a esa sección; no se le transmite ningún dato de formulario.',
     'confidentialite.destinataires.autorites':
       'Los datos pueden comunicarse a las autoridades administrativas o judiciales cuando la ley lo exija.',
     'confidentialite.transferts.titre': 'Transferencias fuera de la Unión Europea',
     'confidentialite.transferts.texte':
-      'Algunos proveedores pueden alojar datos fuera de la Unión Europea. Estas transferencias se basan en las garantías contractuales previstas por el RGPD (cláusulas contractuales tipo de la Comisión Europea) y se limitan a los datos necesarios para el servicio. Es el caso en particular de las tipografías cargadas desde los servidores de Google: la dirección IP del visitante se les transmite cada vez que se muestra una página, incluidas estas.',
+      'Algunos proveedores pueden alojar datos fuera de la Unión Europea. Estas transferencias se basan en las garantías contractuales previstas por el RGPD (cláusulas contractuales tipo de la Comisión Europea) y se limitan a los datos necesarios para el servicio. Las tipografías no están afectadas: las sirve el propio sitio, sin llamada a un servidor de terceros.',
     'confidentialite.durees.titre': 'Plazos de conservación',
     'confidentialite.durees.intro':
       'Los plazos siguientes se aplican automáticamente mediante la purga de los datos:',
@@ -472,13 +472,13 @@ export const legalT: Record<Lang, Record<string, string>> = {
     'confidentialite.destinataires.hebergeur': 'GitHub Pages: Hosting der öffentlichen Seiten der Website.',
     'confidentialite.destinataires.formsubmit':
       'FormSubmit: E-Mail-Versand der über die Kontakt- und Buchungsformulare der Website gesendeten Nachrichten.',
-    'confidentialite.destinataires.googlefonts':
-      'Google Fonts: Bereitstellung der von den Seiten der Website verwendeten Schriftarten.',
+    'confidentialite.destinataires.carte':
+      'OpenStreetMap: Anzeige der Lagekarte, die erst geladen wird, wenn der Besucher diesen Abschnitt erreicht; es werden keine Formulardaten übermittelt.',
     'confidentialite.destinataires.autorites':
       'Daten können an Verwaltungs- oder Justizbehörden übermittelt werden, wenn dies gesetzlich vorgeschrieben ist.',
     'confidentialite.transferts.titre': 'Übermittlungen außerhalb der Europäischen Union',
     'confidentialite.transferts.texte':
-      'Einige Dienstleister können Daten außerhalb der Europäischen Union hosten. Diese Übermittlungen stützen sich auf die im DSGVO vorgesehenen vertraglichen Garantien (Standardvertragsklauseln der Europäischen Kommission) und beschränken sich auf die für den Dienst erforderlichen Daten. Das gilt insbesondere für die von Google-Servern geladenen Schriftarten: Die IP-Adresse des Besuchers wird bei jedem Seitenaufruf dorthin übertragen, auch auf diesen Seiten.',
+      'Einige Dienstleister können Daten außerhalb der Europäischen Union hosten. Diese Übermittlungen stützen sich auf die im DSGVO vorgesehenen vertraglichen Garantien (Standardvertragsklauseln der Europäischen Kommission) und beschränken sich auf die für den Dienst erforderlichen Daten. Die Schriftarten sind davon nicht betroffen: Sie werden von der Website selbst bereitgestellt, ohne Aufruf eines Drittservers.',
     'confidentialite.durees.titre': 'Speicherdauer',
     'confidentialite.durees.intro':
       'Alle folgenden Fristen werden automatisch durch die Löschroutine der Daten angewandt:',

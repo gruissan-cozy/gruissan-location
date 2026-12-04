@@ -233,8 +233,6 @@ describe('sous-traitants — chaque hôte externe réellement appelé est décla
   /** Hôte → clé i18n censée le décrire. */
   const COUVERTURE: Record<string, string> = {
     'formsubmit.co': 'confidentialite.destinataires.formsubmit',
-    'fonts.googleapis.com': 'confidentialite.destinataires.googlefonts',
-    'fonts.gstatic.com': 'confidentialite.destinataires.googlefonts',
     'supabase.co': 'confidentialite.destinataires.supabase',
     'resend.com': 'confidentialite.destinataires.resend',
   };
@@ -257,18 +255,30 @@ describe('sous-traitants — chaque hôte externe réellement appelé est décla
     expect(orphelins, `hôtes externes non déclarés dans la politique : ${orphelins.join(', ')}`).toEqual([]);
   });
 
-  it('déclare les deux sous-traitants qui transmettent des données visiteurs', () => {
-    // FormSubmit reçoit le contenu des formulaires, Google Fonts l'IP.
+  it('déclare le sous-traitant qui transmet le contenu des formulaires', () => {
+    // FormSubmit reçoit le contenu des formulaires de contact et de réservation.
     const liste = hotes();
     expect(liste).toContain('formsubmit.co');
-    expect(liste.some((h) => h.startsWith('fonts.'))).toBe(true);
     for (const lang of LANGUAGES) {
-      for (const cle of [
-        'confidentialite.destinataires.formsubmit',
-        'confidentialite.destinataires.googlefonts',
-      ]) {
-        expect(legalT[lang][cle], `[${lang}] ${cle} manquant`).toBeTruthy();
-      }
+      expect(
+        legalT[lang]['confidentialite.destinataires.formsubmit'],
+        `[${lang}] confidentialite.destinataires.formsubmit manquant`,
+      ).toBeTruthy();
+    }
+  });
+
+  it('ne charge plus aucune police tierce (auto-hébergement)', () => {
+    // Volet « photos et performance » de la refonte : la fonte est servie
+    // depuis public/fonts/. Un retour à Google Fonts transmettrait l'IP du
+    // visiteur à un tiers sans que la politique ne le déclare.
+    const liste = hotes();
+    expect(liste.filter((h) => h.startsWith('fonts.'))).toEqual([]);
+    for (const page of PAGES) {
+      if (!existsSync(join(ROOT, page))) continue;
+      const source = lire(page);
+      expect(source, `${page} appelle encore Google Fonts`).not.toMatch(
+        /fonts\.(googleapis|gstatic)\.com/,
+      );
     }
   });
 
@@ -282,7 +292,7 @@ describe('sous-traitants — chaque hôte externe réellement appelé est décla
 
   it('les sous-traitants déclarés sont affichés par la page', () => {
     const composant = lire('src/components/PolitiqueConfidentialite.astro');
-    for (const cle of ['formsubmit', 'googlefonts', 'supabase', 'resend']) {
+    for (const cle of ['formsubmit', 'supabase', 'resend']) {
       expect(composant, `destinataire « ${cle} » non rendu`).toContain(
         `confidentialite.destinataires.${cle}`,
       );

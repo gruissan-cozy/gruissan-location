@@ -6,7 +6,11 @@
  * Elles sont pures, couvertes par `tests/seo.test.ts`, et `Layout.astro` se
  * contente de les brancher sur `Astro.url.pathname`.
  */
-import { LANGUAGES, type Lang } from '../i18n';
+import { LANGUAGES, seo, type Lang } from '../i18n';
+import { CLE_APERCU_DEFAUT, apercuSocial } from './images';
+
+/** Origine publique du site (GitHub Pages) : canonical, `og:url`, données structurées. */
+export const ORIGINE_SITE = 'https://gruissan-cozy.github.io';
 
 /** Préfixe de déploiement GitHub Pages (le site ne vit pas à la racine). */
 export const PREFIXE_SITE = '/gruissan-location/';
@@ -18,6 +22,7 @@ const RACINE_SITE = 'gruissan-location';
  * `tenant/` et `admin/` n'en font pas partie : aucun hreflang pour elles.
  */
 export const SECTIONS_MULTILINGUES = [
+  'acces',
   'conditions-generales',
   'confidentialite',
   'guide',
@@ -117,4 +122,82 @@ export function titrePage(titre: unknown, repli: string): string {
  */
 export function descriptionPage(description: unknown, repli: string): string {
   return titrePage(description, repli);
+}
+
+/**
+ * Aperçu social d'une section : la clé du pipeline d'images (`src/data/apercus.json`).
+ *
+ * L'accueil, le guide, le formulaire de réservation et la page « Accès & arrivée »
+ * ont chacun leur photographie ; les pages légales retombent sur celle de
+ * l'accueil — elles n'ont pas de sujet visuel propre et une image inventée
+ * serait pire qu'un aperçu générique.
+ */
+export const APERCU_PAR_SECTION: Record<string, string> = {
+  '': 'accueil',
+  acces: 'acces',
+  guide: 'guide',
+  reserver: 'reserver',
+};
+
+/** Clé d'aperçu d'une section (`accueil` pour une section inconnue). */
+export function cleApercu(section: string): string {
+  return APERCU_PAR_SECTION[section] ?? CLE_APERCU_DEFAUT;
+}
+
+/**
+ * Métadonnées de partage d'une page (Open Graph + carte Twitter).
+ *
+ * Elles suivent la page réellement servie ET sa langue : titre, description,
+ * adresse, image et locale sont ceux de la page, pas ceux de l'accueil. Les
+ * autres langues sont annoncées en `og:locale:alternate`, uniquement quand la
+ * page existe vraiment dans les quatre langues (`tenant/`, `admin/`).
+ */
+export interface PartagePage {
+  titre: string;
+  description: string;
+  /** Adresse absolue de la page (identique au canonical). */
+  url: string;
+  /** Adresse absolue de l'aperçu, ou `''` si le pipeline ne l'a pas produit. */
+  image: string;
+  imageLargeur: number;
+  imageHauteur: number;
+  imageAlt: string;
+  /** Locale Open Graph de la langue de la page (`fr_FR`). */
+  locale: string;
+  /** Locales des trois autres langues, pour une page multilingue. */
+  localesAlternees: string[];
+}
+
+/**
+ * Partage social d'une page. `titre` et `description` sont ceux de la page
+ * (repli sur ceux de la langue, c'est-à-dire l'accueil) : la même fonction sert
+ * le `<title>` et les balises `og:`.
+ */
+export function partagePage(
+  chemin: unknown,
+  lang: Lang,
+  titre?: string,
+  description?: string,
+  origine: string = ORIGINE_SITE,
+): PartagePage {
+  const page = analyserChemin(chemin);
+  const section = page?.section ?? '';
+  const langue = page?.lang ?? lang;
+  const apercu = apercuSocial(cleApercu(section));
+  const metaTitre = titrePage(titre, seo[langue].title);
+  const localesAlternees = page?.multilingue
+    ? LANGUAGES.filter((autre) => autre !== langue).map((autre) => seo[autre].ogLocale)
+    : [];
+
+  return {
+    titre: metaTitre,
+    description: descriptionPage(description, seo[langue].description),
+    url: adresseCanonique(chemin, origine),
+    image: apercu ? `${origine.replace(/\/+$/, '')}${apercu.url}` : '',
+    imageLargeur: apercu?.largeur ?? 0,
+    imageHauteur: apercu?.hauteur ?? 0,
+    imageAlt: metaTitre,
+    locale: seo[langue].ogLocale,
+    localesAlternees,
+  };
 }

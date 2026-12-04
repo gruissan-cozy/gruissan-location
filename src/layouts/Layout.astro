@@ -1,13 +1,18 @@
 ---
 import '../styles/global.css';
 import site from '../../content/site.json';
-import { LANGUAGES, langNames, t, seo } from '../i18n';
+import tarifsData from '../../content/tarifs.json';
+import accesData from '../../content/acces.json';
+import galerieData from '../../content/galerie.json';
+import { LANGUAGES, langNames, t } from '../i18n';
 import type { Lang } from '../i18n';
 import { libelleNumero, lienWhatsApp, numeroAppel, peutAppeler, peutUtiliserWhatsApp } from '../lib/contact';
 import { htmlEnregistrement } from '../lib/enregistrement';
 import { adresseContact, cheminPage } from '../lib/legal';
 import { jsonLd } from '../lib/confiance';
-import { adresseCanonique, alternativesLangues, descriptionPage, titrePage } from '../lib/seo';
+import { grapheJsonLd } from '../lib/donnees-structurees';
+import { imageOptimisee } from '../lib/images';
+import { ORIGINE_SITE, alternativesLangues, partagePage } from '../lib/seo';
 
 interface Props {
   lang?: Lang;
@@ -15,14 +20,21 @@ interface Props {
   title?: string;
   /** Description de la page ; sans elle, celle de la langue (accueil). */
   description?: string;
+  /**
+   * Image LCP de la page, préchargée avec ses variantes (`imagesrcset`).
+   * La vitrine la fournit pour sa photographie de héros ; les autres pages
+   * n'en ont pas (leur image LCP est un aperçu, pas un agrandissement).
+   */
+  preloadImage?: { srcset: string; sizes: string } | null;
 }
 
-const { lang = 'fr', title, description } = Astro.props as Props;
+const { lang = 'fr', title, description, preloadImage = null } = Astro.props as Props;
 const tr = t[lang];
 const year = new Date().getFullYear();
 const href = (l: Lang) => `/gruissan-location/${l === 'fr' ? '' : l + '/'}`;
-// Lien vers le guide d'accueil dans la langue courante
+// Liens vers les pages de séjour dans la langue courante
 const guideHref = `/gruissan-location/${lang === 'fr' ? '' : lang + '/'}guide/`;
+const accesHref = `/gruissan-location/${lang === 'fr' ? '' : lang + '/'}acces/`;
 // Ancres des sections de la vitrine : sur une sous-page, un simple « #appart »
 // ne mène nulle part ; on renvoie alors vers l'accueil de la langue courante.
 const ancreVitrine = (id: string, chemin: string) =>
@@ -44,21 +56,41 @@ const emailContact = adresseContact(site.email);
 // Numéro d'enregistrement mairie : fragment vide tant que le champ est vide.
 const enregistrementHtml = htmlEnregistrement(site.numero_enregistrement_mairie, lang);
 
-// --- SEO ---
-// Le canonical, og:url et les hreflang suivent la page réellement servie, pas
-// l'accueil : sans cela chaque sous-page se déclarait comme la racine.
-const siteUrl = 'https://gruissan-cozy.github.io';
+// Barre d'action mobile : le bandeau de navigation masque le téléphone sous md.
+// Elle n'est rendue que si une coordonnée réelle existe — jamais de bouton mort.
+const montrerContactMobile = (montrerAppel && Boolean(appelLien)) || (montrerWhatsApp && Boolean(whatsappLien));
+const libelleAppel = tr['contact.appelAccessible'].replace('{0}', telephoneAffiche);
+const libelleWhatsApp = tr['contact.whatsappAccessible'].replace('{0}', telephoneAffiche);
+
+// --- SEO et partage social ---
+// Le canonical, og:url, les hreflang, le titre, la description et l'aperçu
+// suivent la page réellement servie ET sa langue : sans cela chaque sous-page
+// se déclarait comme l'accueil et partageait son aperçu.
 const cheminCourant = Astro.url.pathname;
-const pageUrl = adresseCanonique(cheminCourant, siteUrl);
 const translations = alternativesLangues(cheminCourant);
-// Aperçu social : une image MATRICIELLE 1200×630. Un SVG (`hero.svg`) est
-// refusé par Facebook, X, LinkedIn et WhatsApp : aucun aperçu ne s'affichait.
-// Le hero reste en SVG dans la page (net à toutes les tailles, léger).
-const ogImage = `${siteUrl}/gruissan-location/images/og-cover.jpg`;
-// `site.nom` contient déjà la ville (« … — Gruissan ») : ne pas la répéter.
-const ogImageAlt = site.nom;
-const metaTitle = titrePage(title, seo[lang].title);
-const metaDesc = descriptionPage(description, seo[lang].description);
+const partage = partagePage(cheminCourant, lang, title, description);
+const metaTitle = partage.titre;
+const metaDesc = partage.description;
+const pageUrl = partage.url;
+
+// --- Données structurées schema.org ---
+// Tout vient de content/*.json : prix réels des saisons, équipements inclus,
+// horaires d'arrivée, photographies publiées. Aucune note agrégée ici — elle
+// n'apparaît que dans le balisage des avis, et seulement pour des avis réels.
+const photosStructurees = (galerieData.photos ?? [])
+  .map((photo) => photo.src)
+  .filter((src): src is string => Boolean(src) && imageOptimisee(src) !== null);
+const donneesStructurees = grapheJsonLd({
+  chemin: cheminCourant,
+  lang,
+  titre: metaTitle,
+  description: metaDesc,
+  site,
+  saisons: tarifsData.saisons,
+  inclus: tarifsData.inclus,
+  photos: photosStructurees,
+  horaires: accesData.horaires,
+});
 ---
 
 <!doctype html>
@@ -70,70 +102,72 @@ const metaDesc = descriptionPage(description, seo[lang].description);
     <meta name="description" content={metaDesc} />
     <link rel="canonical" href={pageUrl} />
     {translations.map((lien) => (
-      <link rel="alternate" hreflang={lien.hreflang} href={`${siteUrl}${lien.href}`} />
+      <link rel="alternate" hreflang={lien.hreflang} href={`${ORIGINE_SITE}${lien.href}`} />
     ))}
     <link rel="icon" type="image/svg+xml" href="/gruissan-location/favicon.svg" />
-    <!-- Open Graph -->
+    <!-- Open Graph : titre, description, adresse, locale et aperçu propres à la
+         page et à sa langue (voir partagePage). Les autres langues sont
+         annoncées en og:locale:alternate quand la page existe dans les quatre. -->
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content={seo[lang].ogLocale} />
+    <meta property="og:locale" content={partage.locale} />
+    {partage.localesAlternees.map((locale) => (
+      <meta property="og:locale:alternate" content={locale} />
+    ))}
     <meta property="og:site_name" content="Gruissan Cozy" />
     <meta property="og:title" content={metaTitle} />
     <meta property="og:description" content={metaDesc} />
     <meta property="og:url" content={pageUrl} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={ogImageAlt} />
+    {partage.image && (
+      <Fragment>
+        <meta property="og:image" content={partage.image} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content={String(partage.imageLargeur)} />
+        <meta property="og:image:height" content={String(partage.imageHauteur)} />
+        <meta property="og:image:alt" content={partage.imageAlt} />
+      </Fragment>
+    )}
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={metaTitle} />
     <meta name="twitter:description" content={metaDesc} />
-    <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content={ogImageAlt} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    {partage.image && (
+      <Fragment>
+        <meta name="twitter:image" content={partage.image} />
+        <meta name="twitter:image:alt" content={partage.imageAlt} />
+      </Fragment>
+    )}
+    <!-- Police auto-hébergée (public/fonts/, @font-face dans global.css) :
+         aucun preconnect ni feuille de style tiers, plus aucun appel à un
+         serveur de polices externe. Seul le sous-ensemble latin est préchargé :
+         il couvre tout le texte visible. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="/gruissan-location/fonts/plus-jakarta-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
+    <!-- Image LCP : sans préchargement, le navigateur ne découvre la
+         photographie de héros qu'après le CSS. Les variantes AVIF sont visées
+         (premier `<source>` du `<picture>`) pour ne pas télécharger l'image
+         deux fois. -->
+    {preloadImage?.srcset && (
+      <link
+        rel="preload"
+        as="image"
+        type="image/avif"
+        imagesrcset={preloadImage.srcset}
+        imagesizes={preloadImage.sizes}
+        fetchpriority="high"
+      />
+    )}
     <slot name="head" />
-    <!-- Données structurées schema.org (résultats enrichis Google) -->
-    <!-- `jsonLd()` échappe `<` en `\u003c` : une valeur de contenu ne peut pas
+    <!-- Données structurées schema.org (résultats enrichis Google) : graphe
+         `LodgingBusiness` + `VacationRental` + `WebPage`, construit depuis
+         content/*.json par src/lib/donnees-structurees.ts.
+         `jsonLd()` échappe `<` en `\u003c` : une valeur de contenu ne peut pas
          fermer la balise `<script>` et injecter du HTML (A03). -->
-    <script type="application/ld+json" set:html={jsonLd({
-      '@context': 'https://schema.org',
-      '@type': 'LodgingBusiness',
-      name: 'Gruissan Cozy',
-      description: seo.fr.description,
-      url: 'https://gruissan-cozy.github.io/gruissan-location/',
-      telephone: site.telephone,
-      ...(emailContact ? { email: emailContact } : {}),
-      image: ogImage,
-      priceRange: '€€',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: site.adresse_ligne,
-        postalCode: site.code_postal,
-        addressLocality: site.ville,
-        addressRegion: site.region,
-        addressCountry: 'FR',
-      },
-      geo: {
-        '@type': 'GeoCoordinates',
-        latitude: site.latitude,
-        longitude: site.longitude,
-      },
-      numberOfRooms: site.chambres,
-      occupancy: { '@type': 'QuantitativeValue', maxValue: site.capacite },
-      amenityFeature: [
-        'Wi-Fi', 'Parking', 'Climatisation', 'Terrasse', 'Lave-linge', 'Plage à proximité',
-      ].map((name) => ({ '@type': 'LocationFeatureSpecification', name, value: true })),
-      potentialAction: {
-        '@type': 'ReserveAction',
-        target: 'https://gruissan-cozy.github.io/gruissan-location/#contact',
-      },
-    })} />
+    <script type="application/ld+json" set:html={jsonLd(donneesStructurees)} />
   </head>
   <body class="bg-white text-ink-900 font-sans antialiased">
     <!-- Header minimaliste (variante C) -->
@@ -150,14 +184,18 @@ const metaDesc = descriptionPage(description, seo[lang].description);
           <a href={ancreVitrine('tarifs', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['nav.tarifs']}</a>
           <a href={ancreVitrine('dispo', cheminCourant)} class="hover:text-ink-900 transition-colors">{tr['nav.dispo']}</a>
           <a href={guideHref} class="hover:text-ink-900 transition-colors font-medium">{tr['nav.guide']}</a>
+          <!-- « Accès & arrivée » n'apparaît qu'à partir de lg : à 768 px, sept
+               entrées déborderaient du menu. Elle reste accessible par le guide
+               et par le pied de page. -->
+          <a href={accesHref} class="hidden lg:inline hover:text-ink-900 transition-colors">{tr['nav.acces']}</a>
         </div>
         <div class="flex items-center gap-3">
-          <div class="hidden lg:flex items-center gap-1 text-xs text-ink-300" aria-label={tr['footer.langue']}>
+          <div class="hidden lg:flex items-center gap-1 text-xs text-ink-500" role="group" aria-label={tr['footer.langue']}>
             {LANGUAGES.map((l) => (
               <a
                 href={href(l)}
                 class:list={[
-                  'px-2 py-1 rounded-full transition-colors',
+                  'inline-flex min-h-9 min-w-9 items-center justify-center px-2 py-1 rounded-full transition-colors',
                   l === lang
                     ? 'bg-ink-900 text-white font-semibold'
                     : 'hover:bg-ink-50 cursor-pointer',
@@ -205,7 +243,7 @@ const metaDesc = descriptionPage(description, seo[lang].description);
     </main>
 
     <!-- Footer simple (variante C) -->
-    <footer class="bg-ink-900 text-ink-100/80">
+    <footer class:list={['bg-ink-900 text-ink-100/80', montrerContactMobile && 'pb-20 md:pb-0']}>
       <div class="max-w-6xl mx-auto px-6 py-12 grid md:grid-cols-3 gap-8 text-sm">
         <div>
           <p class="font-bold text-lg text-white mb-3">Gruissan Cozy</p>
@@ -234,6 +272,7 @@ const metaDesc = descriptionPage(description, seo[lang].description);
             {site.airbnb_url && <a href={site.airbnb_url} class="hover:text-white transition-colors">{tr['contact.airbnb']}</a>}
             {site.abritel_url && <a href={site.abritel_url} class="hover:text-white transition-colors">{tr['contact.abritel']}</a>}
             {site.instagram_url && <a href={site.instagram_url} class="hover:text-white transition-colors">{tr['contact.instagram']}</a>}
+            <a href={accesHref} class="hover:text-white transition-colors">{tr['nav.acces']}</a>
             <a href={cheminPage('mentions-legales', lang)} class="hover:text-white transition-colors">{tr['footer.legal']}</a>
             <a href={cheminPage('conditions-generales', lang)} class="hover:text-white transition-colors">{tr['footer.cgv']}</a>
             <a href={cheminPage('confidentialite', lang)} class="hover:text-white transition-colors">{tr['footer.confidentialite']}</a>
@@ -244,5 +283,39 @@ const metaDesc = descriptionPage(description, seo[lang].description);
         © {year} Gruissan Cozy · {tr['footer.rights']}
       </div>
     </footer>
+
+    <!-- Barre d'action mobile : sous md, le bandeau de navigation n'affiche plus
+         le téléphone (faute de place) et la seule coordonnée était en pied de
+         page. Elle n'apparaît qu'avec une coordonnée réelle : aucun bouton mort. -->
+    {montrerContactMobile && (
+      <div
+        class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-ink-100 px-4 py-2.5 flex items-center gap-2"
+        data-contact-mobile
+      >
+        {montrerAppel && appelLien && (
+          <a
+            href={appelLien}
+            aria-label={libelleAppel}
+            class="flex-1 inline-flex items-center justify-center gap-2 bg-mint-600 hover:bg-mint-700 text-white text-sm font-semibold px-4 py-3 rounded-full transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+            </svg>
+            {tr['contact.appel']}
+          </a>
+        )}
+        {montrerWhatsApp && whatsappLien && (
+          <a
+            href={whatsappLien}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={libelleWhatsApp}
+            class="flex-1 inline-flex items-center justify-center gap-2 bg-[#0b6b45] hover:bg-[#09523a] text-white text-sm font-semibold px-4 py-3 rounded-full transition-colors"
+          >
+            {tr['contact.whatsapp']}
+          </a>
+        )}
+      </div>
+    )}
   </body>
 </html>

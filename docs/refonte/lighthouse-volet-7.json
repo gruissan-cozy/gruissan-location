@@ -1,0 +1,150 @@
+{
+  "avant-gz": {
+    "fr": {
+      "url": "http://127.0.0.1:4321/gruissan-location/?mois=2026-12",
+      "scores": {
+        "performance": 99,
+        "accessibility": 96
+      },
+      "metrics": {
+        "first-contentful-paint": "1.6 s",
+        "largest-contentful-paint": "2.0 s",
+        "total-blocking-time": "0 ms",
+        "cumulative-layout-shift": "0",
+        "speed-index": "1.6 s"
+      },
+      "auditsEnEchec": [
+        {
+          "id": "color-contrast",
+          "nodes": 93
+        }
+      ]
+    },
+    "en": {
+      "url": "http://127.0.0.1:4321/gruissan-location/en/?mois=2026-12",
+      "scores": {
+        "performance": 99,
+        "accessibility": 96
+      },
+      "metrics": {
+        "first-contentful-paint": "1.3 s",
+        "largest-contentful-paint": "2.0 s",
+        "total-blocking-time": "0 ms",
+        "cumulative-layout-shift": "0",
+        "speed-index": "1.3 s"
+      },
+      "auditsEnEchec": [
+        {
+          "id": "color-contrast",
+          "nodes": 93
+        }
+      ]
+    },
+    "es": {
+      "url": "http://127.0.0.1:4321/gruissan-location/es/?mois=2026-12",
+      "scores": {
+        "performance": 99,
+        "accessibility": 96
+      },
+      "metrics": {
+        "first-contentful-paint": "1.3 s",
+        "largest-contentful-paint": "2.0 s",
+        "total-blocking-time": "0 ms",
+        "cumulative-layout-shift": "0",
+        "speed-index": "1.3 s"
+      },
+      "auditsEnEchec": [
+        {
+          "id": "color-contrast",
+          "nodes": 93
+        }
+      ]
+    },
+    "de": {
+      "url": "http://127.0.0.1:4321/gruissan-location/de/?mois=2026-12",
+      "scores": {
+        "performance": 99,
+        "accessibility": 93
+      },
+      "metrics": {
+        "first-contentful-paint": "1.3 s",
+        "largest-contentful-paint": "2.0 s",
+        "total-blocking-time": "0 ms",
+        "cumulative-layout-shift": "0",
+        "speed-index": "1.3 s"
+      },
+      "auditsEnEchec": [
+        {
+          "id": "color-contrast",
+          "nodes": 93
+        },
+        {
+          "id": "target-size",
+          "nodes": 1
+        }
+      ]
+    }
+  },
+  "apres-gz": {
+    "fr": {
+      "url": "http://127.0.0.1:4321/gruissan-location/?mois=2026-12",
+      "scores": {
+        "performance": 99,
+        "accessibility": 100
+      },
+      "metrics": {
+        "first-contentful-paint": "1.6 s",
+        "largest-contentful-paint": "2.0 s",
+        "total-blocking-time": "0 ms",
+        "cumulative-layout-shift": "0",
+        "speed-index": "1.6 s"
+      },
+      "auditsEnEchec": []
+    },
+    "en": {
+      "url": "http://127.0.0.1:4321/gruissan-location/en/?mois=2026-12",
+      "scores": {
+        "performance": 99,
+        "accessibility": 100
+      },
+      "metrics": {
+        "first-contentful-paint": "1.3 s",
+        "largest-contentful-paint": "2.0 s",
+        "total-blocking-time": "0 ms",
+        "cumulative-layout-shift": "0",
+        "speed-index": "1.3 s"
+      },
+      "auditsEnEchec": []
+    },
+    "es": {
+      "url": "http://127.0.0.1:4321/gruissan-location/es/?mois=2026-12",
+      "scores": {
+        "performance": 99,
+        "accessibility": 100
+      },
+      "metrics": {
+        "first-contentful-paint": "1.3 s",
+        "largest-contentful-paint": "2.0 s",
+        "total-blocking-time": "0 ms",
+        "cumulative-layout-shift": "0",
+        "speed-index": "1.3 s"
+      },
+      "auditsEnEchec": []
+    },
+    "de": {
+      "url": "http://127.0.0.1:4321/gruissan-location/de/?mois=2026-12",
+      "scores": {
+        "performance": 99,
+        "accessibility": 100
+      },
+      "metrics": {
+        "first-contentful-paint": "1.3 s",
+        "largest-contentful-paint": "2.0 s",
+        "total-blocking-time": "0 ms",
+        "cumulative-layout-shift": "0",
+        "speed-index": "1.3 s"
+      },
+      "auditsEnEchec": []
+    }
+  }
+}

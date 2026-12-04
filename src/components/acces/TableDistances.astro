@@ -1,0 +1,46 @@
+---
+/**
+ * Tableau des distances réelles du quartier (page guide et page accès).
+ *
+ * Source unique : `content/proximite.json`. Aucune distance n'est écrite ici :
+ * la page afficherait sinon un chiffre différent de celui de la section
+ * « Emplacement » de l'accueil.
+ */
+import proximite from '../../../content/proximite.json';
+import { lignesDistances, type PointProximite } from '../../lib/acces';
+import { accesT } from '../../i18n/acces';
+import type { Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props as Props;
+const tr = accesT[lang];
+const lignes = lignesDistances(proximite.points as PointProximite[], lang);
+---
+
+<div class="overflow-x-auto" role="region" tabindex="0" aria-label={tr['acces.distances.titre']}>
+  <table class="w-full text-left border-collapse text-sm sm:text-base">
+    <caption class="sr-only">{tr['acces.distances.titre']}</caption>
+    <thead>
+      <tr class="text-xs uppercase tracking-widest text-ink-500">
+        <th scope="col" class="py-2 pr-4 font-semibold">{tr['acces.distances.lieu']}</th>
+        <th scope="col" class="py-2 px-4 font-semibold text-right whitespace-nowrap">{tr['acces.distances.aPied']}</th>
+        <th scope="col" class="py-2 px-4 font-semibold text-right whitespace-nowrap">{tr['acces.distances.velo']}</th>
+        <th scope="col" class="py-2 pl-4 font-semibold text-right whitespace-nowrap">{tr['acces.distances.voiture']}</th>
+      </tr>
+    </thead>
+    <tbody class="text-ink-800">
+      {lignes.map((ligne) => (
+        <tr class="border-t border-ink-200/70">
+          <th scope="row" class="py-3 pr-4 font-medium text-left">
+            {ligne.nom}
+            <span class="block text-xs font-normal text-ink-500">{ligne.detail}</span>
+          </th>
+          <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap">{ligne.walking || '—'}</td>
+          <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap">{ligne.cycling || '—'}</td>
+          <td class="py-3 pl-4 text-right tabular-nums whitespace-nowrap">{ligne.driving || '—'}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<p class="mt-4 text-sm text-ink-500">{tr['acces.distances.note']}</p>

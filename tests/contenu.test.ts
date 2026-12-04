@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import {
   fusionnerSectionsGuide,
   fusionnerTexte,
+  fourchettePrixNuit,
   libelleTarif,
+  prixDepartNuit,
+  sectionsPubliees,
   type SectionGuideBrute,
 } from '../src/lib/contenu';
 import { LANGUAGES } from '../src/i18n';
@@ -93,6 +96,46 @@ describe('fusionnerSectionsGuide', () => {
   });
 });
 
+describe('sectionsPubliees', () => {
+  it('ajoute les sections du catalogue absentes du back office', () => {
+    const publiees = sectionsPubliees([ligneProd], statiques, guide.retirees ?? []);
+    const slugs = publiees.map((s) => s.slug);
+    expect(slugs).toContain('bienvenue');
+    // Chaque section ajoutée à content/guide.json doit être publiée, sans quoi
+    // l'enrichissement du guide resterait invisible en production.
+    for (const section of statiques) {
+      if ((guide.retirees ?? []).includes(section.slug)) continue;
+      expect(slugs, `section « ${section.slug} » non publiée`).toContain(section.slug);
+    }
+    expect(publiees).toHaveLength(statiques.filter((s) => !(guide.retirees ?? []).includes(s.slug)).length);
+  });
+
+  it('garde la ligne du back office pour un slug du catalogue', () => {
+    const publiees = sectionsPubliees([ligneProd], statiques, []);
+    const bienvenue = publiees.filter((s) => s.slug === 'bienvenue');
+    expect(bienvenue).toHaveLength(1);
+    expect(bienvenue[0]).toBe(ligneProd);
+  });
+
+  it('ignore une section retirée, même si sa ligne subsiste dans le back office', () => {
+    const publiees = sectionsPubliees(
+      [{ slug: 'adresses', contenu: { fr: 'ancien texte' }, ordre: 12 }],
+      statiques,
+      ['adresses'],
+    );
+    expect(publiees.map((s) => s.slug)).not.toContain('adresses');
+  });
+
+  it('ignore une ligne hors catalogue : elle afficherait du français sur les autres langues', () => {
+    const publiees = sectionsPubliees(
+      [{ slug: 'section-libre', contenu: { fr: 'texte français seulement' }, ordre: 3 }],
+      statiques,
+      [],
+    );
+    expect(publiees.map((s) => s.slug)).not.toContain('section-libre');
+  });
+});
+
 describe('libelleTarif', () => {
   it('rend la langue demandée d’un libellé multilingue', () => {
     expect(libelleTarif({ fr: 'Draps', en: 'Linen', es: 'Ropa de cama', de: 'Bettwäsche' }, 'de')).toBe('Bettwäsche');
@@ -152,5 +195,59 @@ describe('content/tarifs.json multilingue', () => {
         expect(saison[champ].fr).toBe(saison[champ === 'periode_i18n' ? 'periode' : 'note']);
       }
     }
+  });
+});
+
+describe('prixDepartNuit — prix d’appel de la section « réserver en direct »', () => {
+  it('retient la plus basse des nuits minimales publiées', () => {
+    expect(prixDepartNuit(tarifs.saisons)).toBe(120);
+  });
+
+  it('ignore les valeurs absentes, nulles ou aberrantes', () => {
+    expect(
+      prixDepartNuit([
+        { prix_nuit_min: 240 },
+        { prix_nuit_min: null },
+        { prix_nuit_min: 0 },
+        { prix_nuit_min: -50 },
+        { prix_nuit_min: Number.NaN },
+        {},
+        { prix_nuit_min: 180 },
+      ]),
+    ).toBe(180);
+  });
+
+  it('ne fabrique aucun prix quand aucune saison n’en porte', () => {
+    expect(prixDepartNuit([])).toBeNull();
+    expect(prixDepartNuit(null)).toBeNull();
+    expect(prixDepartNuit(undefined)).toBeNull();
+    expect(prixDepartNuit([{ prix_semaine: 690 }])).toBeNull();
+  });
+});
+
+describe('fourchettePrixNuit — priceRange des données structurées', () => {
+  it('encadre les prix réellement publiés', () => {
+    expect(fourchettePrixNuit(tarifs.saisons)).toEqual({ min: 120, max: 240 });
+  });
+
+  it('ignore les valeurs absentes, nulles ou aberrantes', () => {
+    expect(
+      fourchettePrixNuit([
+        { prix_nuit_min: 180 },
+        { prix_nuit_min: null },
+        { prix_nuit_min: 0 },
+        { prix_nuit_min: -50 },
+        { prix_nuit_min: Number.NaN },
+        {},
+        { prix_nuit_min: 240 },
+      ]),
+    ).toEqual({ min: 180, max: 240 });
+  });
+
+  it('ne fabrique aucune fourchette sans prix exploitable', () => {
+    expect(fourchettePrixNuit([])).toBeNull();
+    expect(fourchettePrixNuit(null)).toBeNull();
+    expect(fourchettePrixNuit(undefined)).toBeNull();
+    expect(fourchettePrixNuit([{ prix_semaine: 690 }])).toBeNull();
   });
 });
