@@ -49,9 +49,13 @@
   --color-ink-50: #f5f6fa;
   --color-ink-100: #e8eaf2;
   --color-ink-200: #cfd3e4;
+  /* ink-300 reste une teinte décorative (filets, séparateurs) : posée sur du
+     texte, elle n'atteint pas 4,5:1. Les niveaux 400 et 500 sont les seuls
+     utilisables pour du texte secondaire, y compris sur les fonds teintés
+     (ink-50, mint-50, sky-50, blush-100) — recette volet 7. */
   --color-ink-300: #a8adc4;
-  --color-ink-400: #7a81a0;
-  --color-ink-500: #6b7394;
+  --color-ink-400: #5c6484;
+  --color-ink-500: #4f5675;
   --color-ink-600: #4a5170;
   --color-ink-700: #3d4663;
   --color-ink-800: #2a3048;
@@ -63,15 +67,21 @@
   --color-mint-200: #bbf7d0;
   --color-mint-400: #34d399;
   --color-mint-500: #10b981;
-  --color-mint-600: #059669;
-  --color-mint-700: #047857;
+  /* 600 et 700 sont les seuls verts assez sombres pour porter du texte blanc
+     (5,5:1 et 7,6:1) ou du texte vert sur fond clair : c'est la teinte des
+     boutons d'action et des sur-titres. 500 ne sert plus qu'aux aplats
+     décoratifs (pastilles, icônes) sans texte. */
+  --color-mint-600: #047857;
+  --color-mint-700: #036048;
 
   /* Ciel — accent secondaire (liens, info) */
   --color-sky-50: #f0f9ff;
   --color-sky-100: #e0f2fe;
   --color-sky-400: #38bdf8;
   --color-sky-500: #0ea5e9;
-  --color-sky-600: #0284c7;
+  /* 600 porte du texte de lien et de petites étiquettes : 5,2:1 sur blanc,
+     4,5:1 sur les fonds sky-100 et mint-100. */
+  --color-sky-600: #0273ad;
 
   /* Blush — accent chaud (alertes, favoris) */
   --color-blush-100: #fce7f3;
@@ -132,6 +142,36 @@
   ::selection {
     background: rgb(16 185 129 / 0.25);
     color: #1a1f36;
+  }
+
+  /*
+   * Focus visible homogène.
+   * Le projet pose `focus:outline-none` sur les champs qui dessinent déjà un
+   * anneau ; les liens et boutons qui n'en dessinaient aucun restaient sans
+   * repère au clavier. Cette règle de base (spécificité nulle via :where) leur
+   * en donne un, sans écraser les composants qui gèrent déjà le leur.
+   */
+  :where(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-mint-600);
+    outline-offset: 2px;
+  }
+
+  /*
+   * Respect de `prefers-reduced-motion` : le défilement doux et les
+   * transitions d'apparition sont désactivés pour qui les a refusés.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 

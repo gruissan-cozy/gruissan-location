@@ -97,7 +97,7 @@ const dureesPreuve = interpoler(tr['confidentialite.durees.preuve'], [
       <li>{dureesMessages}</li>
       <li>{dureesPreuve}</li>
     </ul>
-    <p class="mt-3 text-sm text-ink-700/80">{tr['confidentialite.durees.note']}</p>
+    <p class="mt-3 text-sm text-ink-500">{tr['confidentialite.durees.note']}</p>
   </section>
 
   <section>
@@ -112,7 +112,7 @@ const dureesPreuve = interpoler(tr['confidentialite.durees.preuve'], [
       <li>{tr['confidentialite.droits.portabilite']}</li>
     </ul>
     <p class="mt-3">{exercer}</p>
-    <p class="mt-2 text-sm text-ink-700/80">{tr['confidentialite.droits.reclamation']}</p>
+    <p class="mt-2 text-sm text-ink-500">{tr['confidentialite.droits.reclamation']}</p>
   </section>
 
   <section>
@@ -131,7 +131,7 @@ const dureesPreuve = interpoler(tr['confidentialite.durees.preuve'], [
         {commun['footer.legal']}
       </a>
     </p>
-    <p class="mt-2 text-ink-700/80">
+    <p class="mt-2 text-ink-500">
       {email
         ? <a href={`mailto:${email}`} class="text-sky-600 hover:text-sky-500 underline">{email}</a>
         : tr['legal.contactNonPublie']}

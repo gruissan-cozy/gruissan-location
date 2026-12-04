@@ -17,7 +17,7 @@ const tr = accesT[lang];
 const lignes = lignesDistances(proximite.points as PointProximite[], lang);
 ---
 
-<div class="overflow-x-auto">
+<div class="overflow-x-auto" role="region" tabindex="0" aria-label={tr['acces.distances.titre']}>
   <table class="w-full text-left border-collapse text-sm sm:text-base">
     <caption class="sr-only">{tr['acces.distances.titre']}</caption>
     <thead>

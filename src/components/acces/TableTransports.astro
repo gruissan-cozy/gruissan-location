@@ -21,7 +21,7 @@ const transports = acces.transports as Transport[];
 const texte = (source: Record<string, string>) => source[lang] ?? source.fr ?? '';
 ---
 
-<div class="overflow-x-auto">
+<div class="overflow-x-auto" role="region" tabindex="0" aria-label={tr['acces.transports.titre']}>
   <table class="w-full text-left border-collapse text-sm sm:text-base">
     <caption class="sr-only">{tr['acces.transports.titre']}</caption>
     <thead>
@@ -64,4 +64,4 @@ const texte = (source: Record<string, string>) => source[lang] ?? source.fr ?? '
   </table>
 </div>
 <p class="mt-4 text-sm text-ink-500">{tr['acces.transports.note']}</p>
-<p class="mt-1 text-xs text-ink-500/80">{acces.mesure.source} · {acces.mesure.date}</p>
+<p class="mt-1 text-xs text-ink-400">{acces.mesure.source} · {acces.mesure.date}</p>

@@ -407,16 +407,16 @@ const cfgDevis = {
           {tr['hero.subtitle']}
         </p>
         <div class="flex flex-wrap gap-3">
-          <a href="#dispo" class="bg-mint-500 hover:bg-mint-600 text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]">{tr['hero.cta1']}</a>
+          <a href="#dispo" class="bg-mint-600 hover:bg-mint-700 text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]">{tr['hero.cta1']}</a>
           <a href="#galerie" class="bg-ink-50 hover:bg-ink-100 text-ink-900 font-medium px-6 py-3 rounded-full transition-colors">{tr['hero.cta2']}</a>
           <a href={`/gruissan-location/${lang === 'fr' ? '' : lang + '/'}reserver/`} class="bg-white border border-ink-100 hover:bg-ink-50 text-ink-900 font-medium px-6 py-3 rounded-full transition-colors">{tr['nav.reserver']}</a>
           {montrerAppel && appelLien && (
-            <a href={appelLien} class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-6 py-3 rounded-full transition-colors">
+            <a href={appelLien} class="inline-flex items-center gap-2 bg-mint-600 hover:bg-mint-700 text-white font-semibold px-6 py-3 rounded-full transition-colors">
               {tr['contact.appel']}
             </a>
           )}
           {montrerWhatsApp && whatsappLien && (
-            <a href={whatsappLien} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold px-6 py-3 rounded-full transition-colors">
+            <a href={whatsappLien} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-[#0b6b45] hover:bg-[#09523a] text-white font-semibold px-6 py-3 rounded-full transition-colors">
               {tr['contact.whatsapp']}
             </a>
           )}
@@ -430,11 +430,11 @@ const cfgDevis = {
         )}
         <p class="mt-6 text-sm font-medium text-mint-700">{tr['hero.reassurance']}</p>
         <div class="flex flex-wrap gap-x-8 gap-y-4 mt-8 text-sm">
-          <div><p class="text-2xl font-bold text-ink-900">{site.surface_m2} m²</p><p class="text-ink-300">{tr['appart.surface']}</p></div>
-          <div><p class="text-2xl font-bold text-ink-900">{site.capacite}</p><p class="text-ink-300">{tr['appart.capacite']}</p></div>
-          <div><p class="text-2xl font-bold text-ink-900">{site.terrasse_m2} m²</p><p class="text-ink-300">{tr['appart.terrasse']}</p></div>
+          <div><p class="text-2xl font-bold text-ink-900">{site.surface_m2} m²</p><p class="text-ink-400">{tr['appart.surface']}</p></div>
+          <div><p class="text-2xl font-bold text-ink-900">{site.capacite}</p><p class="text-ink-400">{tr['appart.capacite']}</p></div>
+          <div><p class="text-2xl font-bold text-ink-900">{site.terrasse_m2} m²</p><p class="text-ink-400">{tr['appart.terrasse']}</p></div>
           {distancePlage !== undefined && (
-            <div><p class="text-2xl font-bold text-ink-900">{fmtDist(distancePlage)}</p><p class="text-ink-300">{tr['hero.stat.plage']}</p></div>
+            <div><p class="text-2xl font-bold text-ink-900">{fmtDist(distancePlage)}</p><p class="text-ink-400">{tr['hero.stat.plage']}</p></div>
           )}
         </div>
       </div>
@@ -465,7 +465,7 @@ const cfgDevis = {
             <div class="w-10 h-10 rounded-xl bg-mint-100 flex items-center justify-center text-mint-600 text-xl">★</div>
             <div>
               <p class="font-bold text-ink-900 text-sm">{preuveSociale.affichee} / 5</p>
-              <p class="text-xs text-ink-300">{preuveSociale.volume} {tr['avis.nb']}</p>
+              <p class="text-xs text-ink-400">{preuveSociale.volume} {tr['avis.nb']}</p>
             </div>
           </div>
         )}
@@ -558,7 +558,7 @@ const cfgDevis = {
               ? `${baseReserver}?arrivee=${sejourDefaut.arrivee}&depart=${sejourDefaut.depart}`
               : baseReserver
           }
-          class="bg-mint-500 hover:bg-mint-600 text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]"
+          class="bg-mint-600 hover:bg-mint-700 text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]"
         >
           {dv['devis.cta']}
         </a>
@@ -788,7 +788,7 @@ const cfgDevis = {
         ))}
       </div>
       <p class="mt-10 text-center">
-        <a href="#dispo" class="inline-block bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]">{tr['usages.cta']}</a>
+        <a href="#dispo" class="inline-block bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]">{tr['usages.cta']}</a>
       </p>
     </div>
   </section>
@@ -896,7 +896,7 @@ const cfgDevis = {
         ))}
       </div>
       <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <a href="#dispo" class="bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors">{tr['direct.cta']}</a>
+        <a href="#dispo" class="bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors">{tr['direct.cta']}</a>
         {prixDepart !== null && (
           <p class="font-semibold text-white">
             {tr['direct.prixDepuis'].replace('{0}', String(prixDepart))}
@@ -920,7 +920,7 @@ const cfgDevis = {
             type="button"
             data-cal-precedent
             aria-label={calTr['calendrier.precedent']}
-            class="w-10 h-10 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
+            class="w-11 h-11 shrink-0 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
           >
             <span aria-hidden="true">‹</span>
           </button>
@@ -930,7 +930,7 @@ const cfgDevis = {
               id="cal-mois"
               name="mois"
               data-cal-select
-              class="rounded-2xl border border-ink-100 bg-white px-4 py-2.5 text-sm font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
+              class="min-h-11 rounded-2xl border border-ink-100 bg-white px-4 py-2.5 text-sm font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-mint-400"
             >
               {moisOptions.map((slug) => (
                 <option value={slug} selected={slug === slugMoisCourant}>
@@ -943,7 +943,7 @@ const cfgDevis = {
             type="button"
             data-cal-suivant
             aria-label={calTr['calendrier.suivant']}
-            class="w-10 h-10 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
+            class="w-11 h-11 shrink-0 rounded-full bg-ink-50 hover:bg-ink-100 flex items-center justify-center text-ink-700"
           >
             <span aria-hidden="true">›</span>
           </button>
@@ -959,7 +959,12 @@ const cfgDevis = {
         </p>
         <p data-cal-note class="mt-2 max-w-3xl text-sm text-ink-500">{noteCalendrier}</p>
 
-        <div class="mt-8 overflow-x-auto rounded-2xl border border-ink-100 bg-white">
+        <div
+          class="mt-8 overflow-x-auto rounded-2xl border border-ink-100 bg-white"
+          role="region"
+          tabindex="0"
+          aria-label={calTr['calendrier.aria.table']}
+        >
           <table class="w-full min-w-[560px] border-collapse">
             <caption class="sr-only">{calTr['calendrier.aria.table']}</caption>
             <thead class="bg-ink-50">
@@ -1024,7 +1029,7 @@ const cfgDevis = {
 
         <a
           href={lienReserverSansDate}
-          class="inline-block mt-10 bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]"
+          class="inline-block mt-10 bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors shadow-[0_8px_24px_rgba(16,185,129,0.25)]"
         >
           {tr['dispo.contact']}
         </a>
@@ -1049,18 +1054,18 @@ const cfgDevis = {
             ? 'bg-white/20'
             : saison.id === 'basse'
               ? 'bg-sky-100 text-sky-600'
-              : 'bg-amber-100 text-amber-600';
+              : 'bg-amber-100 text-amber-800';
           const classeLibelle = miseEnAvant
             ? 'text-white'
             : saison.id === 'basse'
               ? 'text-sky-600'
-              : 'text-amber-600';
+              : 'text-amber-800';
           return (
           <div
             class:list={[
               'rounded-3xl p-8 flex flex-col transition-shadow',
               miseEnAvant
-                ? 'bg-gradient-to-br from-mint-500 to-sky-500 text-white shadow-[0_16px_40px_rgba(16,185,129,0.25)] md:scale-105'
+                ? 'bg-gradient-to-br from-mint-700 to-sky-600 text-white shadow-[0_16px_40px_rgba(4,120,87,0.28)] md:scale-105'
                 : 'bg-white border border-sky-100 shadow-card hover:shadow-card-hover',
             ]}
           >
@@ -1073,19 +1078,19 @@ const cfgDevis = {
             <p class="text-4xl font-bold mb-1">
               {saison.prix_semaine} €
             </p>
-            <p class:list={['text-xs mb-6', miseEnAvant ? 'text-white/70' : 'text-ink-300']}>
+            <p class:list={['text-xs mb-6', miseEnAvant ? 'text-mint-100' : 'text-ink-400']}>
               {tr['tarifs.parSemaine']}
             </p>
-            <ul class:list={['space-y-2 text-sm mb-6', miseEnAvant ? 'text-white/90' : 'text-ink-500']}>
+            <ul class:list={['space-y-2 text-sm mb-6', miseEnAvant ? 'text-white' : 'text-ink-500']}>
               <li>✓ {tr['tarifs.inclus.voyageurs']}</li>
               <li>✓ {tr['tarifs.inclus.wifiClim']}</li>
               <li>✓ {tr['tarifs.inclus.linge']}</li>
               {miseEnAvant && <li>✓ {tr['tarifs.inclus.pack']}</li>}
             </ul>
-            <p class:list={['mt-3 text-sm', miseEnAvant ? 'text-white/70' : 'text-ink-500']}>
+            <p class:list={['mt-3 text-sm', miseEnAvant ? 'text-mint-100' : 'text-ink-500']}>
               {saison.prix_nuit_min} € {tr['tarifs.parNuit']} · {saison.nuits_min} {tr['tarifs.nuitsMin']}
             </p>
-            <p class:list={['mt-5 pt-5 text-sm border-t', miseEnAvant ? 'border-white/20 text-white/80' : 'border-ink-100 text-ink-500 italic']}>
+            <p class:list={['mt-5 pt-5 text-sm border-t', miseEnAvant ? 'border-white/40 text-white' : 'border-ink-100 text-ink-500 italic']}>
               {libelleTarif(saison.note_i18n, lang) || saison.note}
             </p>
             {miseEnAvant && (
@@ -1245,7 +1250,12 @@ const cfgDevis = {
           {tr['annulation.modele']}
         </p>
       )}
-      <div class="mt-10 overflow-x-auto rounded-3xl border border-ink-700">
+      <div
+        class="mt-10 overflow-x-auto rounded-3xl border border-ink-700"
+        role="region"
+        tabindex="0"
+        aria-label={tr['annulation.title']}
+      >
         <table class="w-full text-left text-sm min-w-[520px]">
           <caption class="sr-only">{tr['annulation.title']}</caption>
           <thead class="bg-ink-800 text-ink-100/80">
@@ -1275,7 +1285,7 @@ const cfgDevis = {
       <p class="mt-4 max-w-3xl text-sm text-ink-300 leading-relaxed">
         {annulationData.explications[lang]}
       </p>
-      <a href="#contact" class="inline-block mt-10 bg-mint-500 hover:bg-mint-600 text-white font-semibold px-7 py-3.5 rounded-full transition-colors">
+      <a href="#contact" class="inline-block mt-10 bg-mint-600 hover:bg-mint-700 text-white font-semibold px-7 py-3.5 rounded-full transition-colors">
         {tr['annulation.contact']}
       </a>
     </div>
@@ -1300,22 +1310,22 @@ const cfgDevis = {
           <div class="grid md:grid-cols-2 gap-4">
             <div>
               <label for="nom" class="sr-only">{tr['contact.nom']}</label>
-              <input id="nom" name="nom" required placeholder={tr['contact.nom']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+              <input id="nom" name="nom" required placeholder={tr['contact.nom']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-200 focus:outline-none focus:border-mint-400 text-white" />
             </div>
             <div>
               <label for="email" class="sr-only">{tr['contact.email']}</label>
-              <input id="email" name="email" type="email" required placeholder={tr['contact.email']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+              <input id="email" name="email" type="email" required placeholder={tr['contact.email']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-200 focus:outline-none focus:border-mint-400 text-white" />
             </div>
           </div>
           <div>
             <label for="dates" class="sr-only">{tr['contact.dates']}</label>
-            <input id="dates" name="dates" placeholder={tr['contact.datesPlaceholder']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white" />
+            <input id="dates" name="dates" placeholder={tr['contact.datesPlaceholder']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-200 focus:outline-none focus:border-mint-400 text-white" />
           </div>
           <div>
             <label for="message" class="sr-only">{tr['contact.message']}</label>
-            <textarea id="message" name="message" rows="4" required placeholder={tr['contact.message']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-300 focus:outline-none focus:border-mint-400 text-white"></textarea>
+            <textarea id="message" name="message" rows="4" required placeholder={tr['contact.message']} class="w-full bg-white/10 border border-white/10 rounded-2xl px-4 py-3 placeholder-ink-200 focus:outline-none focus:border-mint-400 text-white"></textarea>
           </div>
-          <button type="submit" class="w-full bg-mint-500 hover:bg-mint-600 text-white font-semibold py-3.5 rounded-full transition-colors">
+          <button type="submit" class="w-full bg-mint-600 hover:bg-mint-700 text-white font-semibold py-3.5 rounded-full transition-colors">
             {tr['contact.envoyer']}
           </button>
           <p id="contact-msg" role="status" aria-live="polite" class="hidden text-sm rounded-2xl px-4 py-3"></p>
